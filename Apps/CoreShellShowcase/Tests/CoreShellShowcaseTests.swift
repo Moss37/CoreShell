@@ -79,6 +79,32 @@ final class CoreShellShowcaseTests: XCTestCase {
     }
 
     @MainActor
+    func testConsumerKitDemoEntryAndCoreFlows() async {
+        let homeVC = ShowcaseHomeViewController()
+        let nav = UINavigationController(rootViewController: homeVC)
+        homeVC.loadViewIfNeeded()
+        homeVC.consumerKitRow.triggerRowTap()
+
+        XCTAssertEqual(nav.viewControllers.count, 2)
+        guard let kitVC = nav.topViewController as? ShowcaseConsumerKitViewController else {
+            return XCTFail("Expected ShowcaseConsumerKitViewController")
+        }
+        kitVC.loadViewIfNeeded()
+        kitVC.runPosterDemo()
+        kitVC.runSWRAndTokenDemo()
+
+        let deadline = Date().addingTimeInterval(2.0)
+        while Date() < deadline {
+            if kitVC.posterPreview.image != nil && (kitVC.radStatusLabel.text ?? "").contains("SWR 发射序列") {
+                break
+            }
+            try? await Task.sleep(nanoseconds: 15_000_000)
+        }
+        XCTAssertNotNil(kitVC.posterPreview.image)
+        XCTAssertTrue((kitVC.radStatusLabel.text ?? "").contains("SWR 发射序列"))
+    }
+
+    @MainActor
     func testEnterpriseLabAllDemoFlowsExecuteCleanly() async {
         let suite = "com.enterprise.coreshell.showcase.enterprise_lab.test.\(UUID().uuidString)"
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }

@@ -54,6 +54,9 @@ struct ShowcaseModule: ShellModule {
         router.register(pattern: "/showcase/enterprise") { _ in
             ShowcaseEnterpriseLabViewController()
         }
+        router.register(pattern: "/showcase/consumer-kit") { _ in
+            ShowcaseConsumerKitViewController()
+        }
     }
 }
 

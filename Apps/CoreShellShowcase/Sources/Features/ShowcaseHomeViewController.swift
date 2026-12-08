@@ -10,6 +10,7 @@ public final class ShowcaseHomeViewController: UIViewController {
     public let shortcutGrid = ShellShortcutGrid()
     public private(set) var sectionHeader: ShellSectionHeader!
     public private(set) var themeToggleRow: ShellListRow!
+    public private(set) var consumerKitRow: ShellListRow!
     public private(set) var notificationRow: ShellListRow!
     public private(set) var expiringMessageRow: ShellListRow!
     public private(set) var unreadMessageRow: ShellListRow!
@@ -64,6 +65,16 @@ public final class ShowcaseHomeViewController: UIViewController {
             Shell.hud.toast("区块标题尾部按钮已触发", style: .info)
         }
         scrollStack.add(sectionHeader)
+
+        // 0) C 端通用组件全家桶入口
+        consumerKitRow = ShellListRow(
+            title: "C 端组件全家桶（36 项）",
+            subtitle: "弹窗频控、大图/评论、SKU、验证码、扫码、搜索、SWR 秒开",
+            leading: .symbol("sparkles.rectangle.stack.fill"),
+            accessory: .disclosure
+        ) { [weak self] in
+            self?.openConsumerKit()
+        }
 
         // 1) 默认接入：通知设置（展示系统权限状态并进入通知设置页）
         notificationRow = ShellListRow(
@@ -125,8 +136,17 @@ public final class ShowcaseHomeViewController: UIViewController {
         }
 
         let rowsContainer = ShellStack(axis: .vertical, spacing: 0)
-        rowsContainer.add([notificationRow, themeToggleRow, expiringMessageRow, unreadMessageRow, checkmarkRow])
+        rowsContainer.add([consumerKitRow, notificationRow, themeToggleRow, expiringMessageRow, unreadMessageRow, checkmarkRow])
         scrollStack.add(rowsContainer)
+    }
+
+    public func openConsumerKit() {
+        let vc = ShowcaseConsumerKitViewController()
+        if let navigationController {
+            navigationController.pushViewController(vc, animated: true)
+            return
+        }
+        present(UINavigationController(rootViewController: vc), animated: true)
     }
 
     public func openNotificationSettings() {
