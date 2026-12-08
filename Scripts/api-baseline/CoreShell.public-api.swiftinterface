@@ -1,0 +1,3017 @@
+import AVFoundation
+import AppTrackingTransparency
+import Contacts
+import CoreBluetooth
+import CoreFoundation
+import CoreGraphics
+import CoreImage
+import CoreLocation
+import CoreMotion
+import CoreText
+import CryptoKit
+import EventKit
+import Foundation
+import ImageIO
+import Intents
+import LocalAuthentication
+import MediaPlayer
+import Network
+import OSLog
+import Photos
+import PhotosUI
+import Security
+import Speech
+import Swift
+import UIKit
+import UniformTypeIdentifiers
+import UserNotifications
+import WebKit
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public enum Shell {
+  public static var runtime: CoreShell::ShellRuntime {
+    get
+    set
+  }
+  public static var container: CoreShell::ShellContainer {
+    get
+  }
+  public static var log: CoreShell::DefaultShellLogger {
+    get
+  }
+  public static var clock: any CoreShell::ShellClock {
+    get
+  }
+  public static var cacheDirectoryURL: Foundation::URL {
+    get
+  }
+  public static var logStore: CoreShell::ShellPersistentLogStore {
+    get
+  }
+  public static var logUploader: CoreShell::ShellLogUploader {
+    get
+  }
+  public static var kvStorage: any CoreShell::ShellKVStorage {
+    get
+  }
+  public static var keychain: any CoreShell::ShellKeychainStorage {
+    get
+  }
+  public static var cache: CoreShell::ShellDiskCache {
+    get
+  }
+  public static var router: any CoreShell::ShellRouterProtocol {
+    get
+  }
+  public static var hud: any CoreShell::ShellHUDProtocol {
+    get
+  }
+  public static var events: CoreShell::ShellEventBus {
+    get
+  }
+  public static var reachability: CoreShell::ShellReachability {
+    get
+  }
+  public static var network: any CoreShell::ShellNetworkClient {
+    get
+  }
+  public static var images: CoreShell::ShellImagePipeline {
+    get
+  }
+  public static var transfers: any CoreShell::ShellTransferService {
+    get
+  }
+  public static var services: CoreShell::ShellServices {
+    get
+  }
+  public static var ping: any CoreShell::ShellPingService {
+    get
+  }
+  public static var launchScheduler: CoreShell::ShellLaunchScheduler {
+    get
+  }
+  public static var session: CoreShell::ShellSession {
+    get
+  }
+  public static var config: CoreShell::ShellConfig? {
+    get
+  }
+  public static func override(network: (any CoreShell::ShellNetworkClient)? = nil, router: (any CoreShell::ShellRouterProtocol)? = nil, hud: (any CoreShell::ShellHUDProtocol)? = nil, kvStorage: (any CoreShell::ShellKVStorage)? = nil, keychain: (any CoreShell::ShellKeychainStorage)? = nil, cache: CoreShell::ShellDiskCache? = nil, clock: (any CoreShell::ShellClock)? = nil, session: CoreShell::ShellSession? = nil, images: CoreShell::ShellImagePipeline? = nil, transfers: (any CoreShell::ShellTransferService)? = nil, services: CoreShell::ShellServices? = nil)
+  public static func resetOverrides()
+}
+@_Concurrency::MainActor public protocol ShellAnalyticsProvider : CoreShell::ShellServicePlugin {
+  @_Concurrency::MainActor func track(event: Swift::String, properties: [Swift::String : any Swift::Sendable])
+  @_Concurrency::MainActor func trackPageView(pageName: Swift::String, properties: [Swift::String : any Swift::Sendable])
+  @_Concurrency::MainActor func identify(userId: Swift::String?, traits: [Swift::String : any Swift::Sendable])
+  @_Concurrency::MainActor func recordError(_ error: any Swift::Error, context: [Swift::String : Swift::String])
+}
+extension CoreShell::ShellAnalyticsProvider {
+  @_Concurrency::MainActor public func trackPageView(pageName: Swift::String, properties: [Swift::String : any Swift::Sendable])
+  @_Concurrency::MainActor public func identify(userId: Swift::String?, traits: [Swift::String : any Swift::Sendable])
+  @_Concurrency::MainActor public func recordError(_ error: any Swift::Error, context: [Swift::String : Swift::String])
+}
+@_Concurrency::MainActor public enum ShellAnalytics {
+  @_Concurrency::MainActor public static func register(_ provider: any CoreShell::ShellAnalyticsProvider, in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func track(_ event: Swift::String, properties: [Swift::String : any Swift::Sendable] = [:], in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func trackPage(_ pageName: Swift::String, properties: [Swift::String : any Swift::Sendable] = [:], in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func identify(userId: Swift::String?, traits: [Swift::String : any Swift::Sendable] = [:], in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func recordError(_ error: any Swift::Error, context: [Swift::String : Swift::String] = [:], in services: CoreShell::ShellServices = .shared)
+}
+public protocol ShellModule : Swift::Sendable {
+  @_Concurrency::MainActor func registerRoutes(to router: any CoreShell::ShellRouterProtocol)
+  func launchTasks() -> [any CoreShell::ShellLaunchTask]
+  func registerServices(in container: CoreShell::ShellContainer)
+}
+extension CoreShell::ShellModule {
+  @_Concurrency::MainActor public func registerRoutes(to router: any CoreShell::ShellRouterProtocol)
+  public func launchTasks() -> [any CoreShell::ShellLaunchTask]
+  public func registerServices(in container: CoreShell::ShellContainer)
+}
+final public class ShellModuleRegistry : @unchecked Swift::Sendable {
+  public init()
+  final public func register(_ module: any CoreShell::ShellModule)
+  @objc deinit
+}
+public enum ShellLaunchState : Swift::Equatable, Swift::Sendable {
+  case idle
+  case runningCritical
+  case ready
+  case failed(Swift::String)
+  public static func == (a: CoreShell::ShellLaunchState, b: CoreShell::ShellLaunchState) -> Swift::Bool
+}
+@objc @_inheritsConvenienceInitializers @_Concurrency::MainActor open class ShellAppDelegate : UIKit::UIResponder, UIKit::UIApplicationDelegate {
+  @_Concurrency::MainActor public var launchState: CoreShell::ShellLaunchState {
+    get
+  }
+  @_Concurrency::MainActor open func configureShell() -> CoreShell::ShellConfig
+  @_Concurrency::MainActor open func registerModules(in registry: CoreShell::ShellModuleRegistry)
+  @_Concurrency::MainActor open func rootViewController() -> UIKit::UIViewController
+  @_Concurrency::MainActor open func launchPlaceholderViewController() -> UIKit::UIViewController
+  @_Concurrency::MainActor open func launchFailureViewController(error: any Swift::Error, retry: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void) -> UIKit::UIViewController
+  @_Concurrency::MainActor @preconcurrency @objc open func application(_ application: UIKit::UIApplication, didFinishLaunchingWithOptions launchOptions: [UIKit::UIApplication.UIKit::LaunchOptionsKey : Any]? = nil) -> Swift::Bool
+  @_Concurrency::MainActor public func executeLaunchPipeline() async
+  @_Concurrency::MainActor public func handleIncomingURL(_ url: Foundation::URL)
+  @_Concurrency::MainActor public func handleIncomingURL(_ url: Foundation::URL, in window: UIKit::UIWindow)
+  @_Concurrency::MainActor @preconcurrency @objc open func application(_ application: UIKit::UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Foundation::Data)
+  @_Concurrency::MainActor @preconcurrency @objc open func application(_ application: UIKit::UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Swift::Error)
+  @_Concurrency::MainActor @preconcurrency @objc open func application(_ app: UIKit::UIApplication, open url: Foundation::URL, options: [UIKit::UIApplication.UIKit::OpenURLOptionsKey : Any] = [:]) -> Swift::Bool
+  @_Concurrency::MainActor @preconcurrency @objc open func application(_ application: UIKit::UIApplication, continue userActivity: Foundation::NSUserActivity, restorationHandler: @escaping ([any UIKit::UIUserActivityRestoring]?) -> Swift::Void) -> Swift::Bool
+  @_Concurrency::MainActor @preconcurrency @objc open func application(_ application: UIKit::UIApplication, configurationForConnecting connectingSceneSession: UIKit::UISceneSession, options: UIKit::UIScene.UIKit::ConnectionOptions) -> UIKit::UISceneConfiguration
+  @_Concurrency::MainActor @objc override dynamic public init()
+  @objc deinit
+}
+@objc @_inheritsConvenienceInitializers @_Concurrency::MainActor final public class ShellSceneDelegate : UIKit::UIResponder, UIKit::UIWindowSceneDelegate {
+  @_Concurrency::MainActor @preconcurrency @objc final public var window: UIKit::UIWindow?
+  @_Concurrency::MainActor @preconcurrency @objc final public func scene(_ scene: UIKit::UIScene, willConnectTo session: UIKit::UISceneSession, options connectionOptions: UIKit::UIScene.UIKit::ConnectionOptions)
+  @_Concurrency::MainActor @preconcurrency @objc final public func scene(_ scene: UIKit::UIScene, openURLContexts URLContexts: Swift::Set<UIKit::UIOpenURLContext>)
+  @_Concurrency::MainActor @preconcurrency @objc final public func scene(_ scene: UIKit::UIScene, continue userActivity: Foundation::NSUserActivity)
+  @_Concurrency::MainActor @objc override dynamic public init()
+  @objc deinit
+}
+public enum ShellAuthChannel : Swift::Hashable, Swift::Sendable {
+  case wechat
+  case apple
+  case oneClickPhone
+  case custom(Swift::String)
+  public static func == (a: CoreShell::ShellAuthChannel, b: CoreShell::ShellAuthChannel) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellAuthCredential : Swift::Equatable, Swift::Sendable {
+  public let channel: CoreShell::ShellAuthChannel
+  public let code: Swift::String
+  public let extra: [Swift::String : Swift::String]
+  public init(channel: CoreShell::ShellAuthChannel, code: Swift::String, extra: [Swift::String : Swift::String] = [:])
+  public static func == (a: CoreShell::ShellAuthCredential, b: CoreShell::ShellAuthCredential) -> Swift::Bool
+}
+public enum ShellAuthError : Swift::Error, Swift::Equatable, Foundation::LocalizedError, Swift::Sendable {
+  case providerNotRegistered(CoreShell::ShellAuthChannel)
+  case privacyConsentRequired
+  case cancelled
+  case failed(code: Swift::Int, message: Swift::String)
+  public var errorDescription: Swift::String? {
+    get
+  }
+  public static func == (a: CoreShell::ShellAuthError, b: CoreShell::ShellAuthError) -> Swift::Bool
+}
+@_Concurrency::MainActor public protocol ShellAuthProvider : CoreShell::ShellServicePlugin {
+  @_Concurrency::MainActor var channel: CoreShell::ShellAuthChannel { get }
+  @_Concurrency::MainActor func authorize(params: [Swift::String : Swift::String]) async throws -> CoreShell::ShellAuthCredential
+}
+@_Concurrency::MainActor public enum ShellAuth {
+  @_Concurrency::MainActor public static func register(_ provider: any CoreShell::ShellAuthProvider, in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func isChannelRegistered(_ channel: CoreShell::ShellAuthChannel, in services: CoreShell::ShellServices = .shared) -> Swift::Bool
+  @_Concurrency::MainActor public static func authorize(via channel: CoreShell::ShellAuthChannel, params: [Swift::String : Swift::String] = [:], in services: CoreShell::ShellServices = .shared) async throws -> CoreShell::ShellAuthCredential
+}
+public enum ShellQRCorrectionLevel : Swift::String, Swift::Hashable, Swift::Codable, Swift::Sendable {
+  case low
+  case medium
+  case quartile
+  case high
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public enum ShellBarcodeError : Swift::Error, Swift::Equatable, Foundation::LocalizedError, Swift::Sendable {
+  case emptyPayload
+  case invalidDimensions
+  case generationFailed
+  case invalidImage
+  public var errorDescription: Swift::String? {
+    get
+  }
+  public static func == (a: CoreShell::ShellBarcodeError, b: CoreShell::ShellBarcodeError) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum ShellBarcodeProcessor {
+  public static func generateQRCode(payload: Swift::String, sizePixels: Swift::Int = 512, correctionLevel: CoreShell::ShellQRCorrectionLevel = .medium, foreground: CoreShell::ShellRGBAColor = .black, background: CoreShell::ShellRGBAColor = .white, centerLogoData: Foundation::Data? = nil) async throws -> UIKit::UIImage
+  public static func generateQRCodePNGData(payload: Swift::String, sizePixels: Swift::Int = 512, correctionLevel: CoreShell::ShellQRCorrectionLevel = .medium, foreground: CoreShell::ShellRGBAColor = .black, background: CoreShell::ShellRGBAColor = .white, centerLogoData: Foundation::Data? = nil) async throws -> Foundation::Data
+  public static func detectQRCodes(in data: Foundation::Data) async throws -> [Swift::String]
+  public static func detectQRCodes(in image: UIKit::UIImage) async throws -> [Swift::String]
+}
+public struct ShellBatchProgress : Swift::Equatable, Swift::Sendable {
+  public let completed: Swift::Int
+  public let failed: Swift::Int
+  public let total: Swift::Int
+  public var fractionCompleted: Swift::Double {
+    get
+  }
+  public init(completed: Swift::Int, failed: Swift::Int, total: Swift::Int)
+  public static func == (a: CoreShell::ShellBatchProgress, b: CoreShell::ShellBatchProgress) -> Swift::Bool
+}
+public actor ShellBatchDownloader {
+  final public let maxConcurrentTasks: Swift::Int
+  public init(maxConcurrentTasks: Swift::Int = 3)
+  @discardableResult
+  public func run<Item>(items: [Item], onProgress: (@Sendable (CoreShell::ShellBatchProgress) -> Swift::Void)? = nil, work: @escaping @Sendable (Item) async throws -> Swift::Void) async -> CoreShell::ShellBatchProgress where Item : Swift::Sendable
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+extension Swift::Optional where Wrapped == Any {
+  public var stringValue: Swift::String? {
+    get
+  }
+  public func stringValue(default fallback: Swift::String) -> Swift::String
+}
+public struct ShellBundleProxy : Swift::Sendable {
+  public func string(forInfoKey key: Swift::String, default fallback: Swift::String = "") -> Swift::String
+  public func shortVersion(default fallback: Swift::String = "1.0.0") -> Swift::String
+  public func buildVersion(default fallback: Swift::String = "1") -> Swift::String
+  public func displayName(default fallback: Swift::String = "") -> Swift::String
+}
+extension Foundation::Bundle {
+  public static var coreShell: Foundation::Bundle {
+    get
+  }
+  public var shell: CoreShell::ShellBundleProxy {
+    get
+  }
+}
+public enum ShellChineseScript : Swift::String, Swift::CaseIterable, Swift::Codable, Swift::Sendable {
+  case simplified
+  case traditional
+  public var displayName: Swift::String {
+    get
+  }
+  public init?(rawValue: Swift::String)
+  public typealias AllCases = [CoreShell::ShellChineseScript]
+  public typealias RawValue = Swift::String
+  nonisolated public static var allCases: [CoreShell::ShellChineseScript] {
+    get
+  }
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public enum ShellChineseConverter : Swift::Sendable {
+  public static func convert(_ text: Swift::String, to script: CoreShell::ShellChineseScript) -> Swift::String
+}
+public protocol ShellClock : Swift::Sendable {
+  var now: Foundation::Date { get }
+  func sleep(seconds: Foundation::TimeInterval) async throws
+}
+public struct SystemShellClock : CoreShell::ShellClock {
+  public init()
+  public var now: Foundation::Date {
+    get
+  }
+  public func sleep(seconds: Foundation::TimeInterval) async throws
+}
+public enum ShellListState : Swift::Equatable, Swift::Sendable {
+  case idle
+  case loading
+  case loaded
+  case empty(title: Swift::String = ShellL10n.string(for: .empty), subtitle: Swift::String? = nil)
+  case error(message: Swift::String)
+  public static func == (a: CoreShell::ShellListState, b: CoreShell::ShellListState) -> Swift::Bool
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellCollectionCell<Content> : UIKit::UICollectionViewCell where Content : UIKit::UIView {
+  @_Concurrency::MainActor final public let content: Content
+  @_Concurrency::MainActor @objc override dynamic public init(frame: CoreFoundation::CGRect)
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellCollectionList<Item, CellContent> : UIKit::UIView, UIKit::UICollectionViewDataSource, UIKit::UICollectionViewDelegate where CellContent : UIKit::UIView {
+  public typealias ConfigureCell = @_Concurrency::MainActor @Sendable (_ view: CellContent, _ item: Item, _ indexPath: Foundation::IndexPath) -> Swift::Void
+  public typealias SelectItem = @_Concurrency::MainActor @Sendable (_ item: Item, _ indexPath: Foundation::IndexPath) -> Swift::Void
+  public typealias RefreshAction = @_Concurrency::MainActor @Sendable () -> Swift::Void
+  public typealias LoadMoreAction = @_Concurrency::MainActor @Sendable () -> Swift::Void
+  public typealias GenerationLoadMoreAction = @_Concurrency::MainActor @Sendable (_ generation: Swift::UInt64) -> Swift::Void
+  @_Concurrency::MainActor final public let collectionView: UIKit::UICollectionView
+  @_Concurrency::MainActor final public var currentItems: [Item] {
+    get
+  }
+  @_Concurrency::MainActor final public var currentState: CoreShell::ShellListState {
+    get
+  }
+  @_Concurrency::MainActor final public var isLoadingMorePage: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public var hasMore: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public var currentGeneration: Swift::UInt64 {
+    get
+  }
+  @_Concurrency::MainActor public static func makeVerticalListLayout(estimatedHeight: CoreFoundation::CGFloat = 80, spacing: CoreFoundation::CGFloat = ShellMetrics.md, insets: UIKit::NSDirectionalEdgeInsets = NSDirectionalEdgeInsets(
+            top: ShellMetrics.md,
+            leading: ShellMetrics.lg,
+            bottom: ShellMetrics.lg,
+            trailing: ShellMetrics.lg
+        )) -> UIKit::UICollectionViewCompositionalLayout
+  @_Concurrency::MainActor public init(layout: UIKit::UICollectionViewLayout = ShellCollectionList.makeVerticalListLayout(), prefetchOffsetFromEnd: Swift::Int = 3, configureCell: @escaping CoreShell::ShellCollectionList<Item, CellContent>.CoreShell::ConfigureCell)
+  @discardableResult
+  @_Concurrency::MainActor final public func onSelect(_ handler: @escaping CoreShell::ShellCollectionList<Item, CellContent>.CoreShell::SelectItem) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePullToRefresh(_ handler: @escaping CoreShell::ShellCollectionList<Item, CellContent>.CoreShell::RefreshAction) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePagination(_ handler: @escaping CoreShell::ShellCollectionList<Item, CellContent>.CoreShell::LoadMoreAction) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePaginationWithGeneration(_ handler: @escaping CoreShell::ShellCollectionList<Item, CellContent>.CoreShell::GenerationLoadMoreAction) -> Self
+  @_Concurrency::MainActor final public func setState(_ newState: CoreShell::ShellListState)
+  @_Concurrency::MainActor final public func reload(items newItems: [Item], hasMore: Swift::Bool = true)
+  @discardableResult
+  @_Concurrency::MainActor final public func append(items moreItems: [Item], hasMore: Swift::Bool, generation: Swift::UInt64? = nil) -> Swift::Bool
+  @_Concurrency::MainActor final public func finishLoadMore(hasMore: Swift::Bool)
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, numberOfItemsInSection section: Swift::Int) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, cellForItemAt indexPath: Foundation::IndexPath) -> UIKit::UICollectionViewCell
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, didSelectItemAt indexPath: Foundation::IndexPath)
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, willDisplay cell: UIKit::UICollectionViewCell, forItemAt indexPath: Foundation::IndexPath)
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellLabel : UIKit::UILabel {
+  @_Concurrency::MainActor public init(style: CoreShell::ShellFont = .body, color: CoreShell::ShellColor = .textPrimary)
+  @objc deinit
+}
+public enum ShellButtonVariant : Swift::Sendable {
+  case primary
+  case secondary
+  case ghost
+  case danger
+  public static func == (a: CoreShell::ShellButtonVariant, b: CoreShell::ShellButtonVariant) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellButton : UIKit::UIButton {
+  @_Concurrency::MainActor final public var isLoading: Swift::Bool {
+    get
+    set
+  }
+  @_Concurrency::MainActor public init(_ title: Swift::String, variant: CoreShell::ShellButtonVariant = .primary, throttleInterval: Foundation::TimeInterval = 0.5)
+  @_Concurrency::MainActor final public func onTap(_ handler: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void)
+  @objc deinit
+}
+@objc @_Concurrency::MainActor open class ShellCard : UIKit::UIView {
+  @_Concurrency::MainActor final public let contentStack: CoreShell::ShellStack
+  @_Concurrency::MainActor public init(spacing: CoreFoundation::CGFloat = ShellMetrics.md, insets: UIKit::UIEdgeInsets = UIEdgeInsets(
+            top: ShellMetrics.lg,
+            left: ShellMetrics.lg,
+            bottom: ShellMetrics.lg,
+            right: ShellMetrics.lg
+        ), cornerRadius: CoreFoundation::CGFloat = ShellMetrics.radiusMd, elevated: Swift::Bool = false)
+  @_Concurrency::MainActor convenience public init(spacing: CoreFoundation::CGFloat = ShellMetrics.md, padding: CoreFoundation::CGFloat)
+  @available(*, unavailable)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+  @discardableResult
+  @_Concurrency::MainActor public func add(_ views: [UIKit::UIView]) -> Self
+  @_Concurrency::MainActor public func addArrangedSubviews(_ views: [UIKit::UIView])
+  @_Concurrency::MainActor public func setArrangedView(_ view: UIKit::UIView, hidden: Swift::Bool, animated: Swift::Bool = true)
+  @_Concurrency::MainActor public func removeArranged(_ view: UIKit::UIView)
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellInput : UIKit::UIView {
+  @_Concurrency::MainActor final public let titleLabel: CoreShell::ShellLabel
+  @_Concurrency::MainActor final public let textField: UIKit::UITextField
+  @_Concurrency::MainActor final public let errorLabel: CoreShell::ShellLabel
+  @_Concurrency::MainActor public init(title: Swift::String = "", placeholder: Swift::String? = nil, isSecure: Swift::Bool = false)
+  @_Concurrency::MainActor final public func setValidator(_ validator: @escaping (Swift::String) -> Swift::String?)
+  @discardableResult
+  @_Concurrency::MainActor final public func validate() -> Swift::Bool
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellImageView : UIKit::UIImageView {
+  @_Concurrency::MainActor public init(cornerRadius: CoreFoundation::CGFloat = 0, contentMode: UIKit::UIView.UIKit::ContentMode = .scaleAspectFill, pipeline: CoreShell::ShellImagePipeline? = nil)
+  @objc deinit
+  @_Concurrency::MainActor final public func setImage(url: Foundation::URL?, placeholder: UIKit::UIImage? = nil)
+  @_Concurrency::MainActor final public func setImage(url: Foundation::URL?, placeholder: UIKit::UIImage? = nil, transform: CoreShell::ShellImageTransform?)
+}
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellListView<Section, Item> : UIKit::UIView where Section : Swift::Hashable, Section : Swift::Sendable, Item : Swift::Hashable, Item : Swift::Sendable {
+  @_Concurrency::MainActor final public let collectionView: UIKit::UICollectionView
+  @_Concurrency::MainActor public init(configuration: UIKit::UICollectionLayoutListConfiguration = .init(appearance: .insetGrouped), cellProvider: @escaping @_Concurrency::MainActor @Sendable (UIKit::UICollectionView, Foundation::IndexPath, Item) -> UIKit::UICollectionViewCell?)
+  @_Concurrency::MainActor final public func setRefreshHandler(_ handler: (@_Concurrency::MainActor @Sendable () -> Swift::Void)?)
+  @_Concurrency::MainActor final public func endRefreshing()
+  @_Concurrency::MainActor final public func apply(sections: [(Section, [Item])], animatingDifferences: Swift::Bool = true)
+  @objc deinit
+}
+public enum ShellEnvironment : Swift::String, Swift::Sendable {
+  case dev
+  case staging
+  case production
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public struct ShellConfig : Swift::Sendable {
+  public let appName: Swift::String
+  public let environment: CoreShell::ShellEnvironment
+  public let baseURL: Foundation::URL
+  public let theme: CoreShell::ShellTheme
+  public let logLevel: CoreShell::ShellLogLevel
+  public let responseDecoder: any CoreShell::ShellResponseDecoder
+  public let privacyConsentRequired: Swift::Bool
+  public init(appName: Swift::String, environment: CoreShell::ShellEnvironment, baseURL: Foundation::URL, theme: CoreShell::ShellTheme = .defaultBrand(), logLevel: CoreShell::ShellLogLevel? = nil, responseDecoder: any CoreShell::ShellResponseDecoder = StandardEnvelopeDecoder(), privacyConsentRequired: Swift::Bool = false)
+}
+public enum ShellServiceScope : Swift::Sendable {
+  case singleton
+  case transient
+  public static func == (a: CoreShell::ShellServiceScope, b: CoreShell::ShellServiceScope) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+final public class ShellContainer : @unchecked Swift::Sendable {
+  public init()
+  final public func freeze()
+  final public func isContainerFrozen() -> Swift::Bool
+  @discardableResult
+  final public func register<Service>(_ type: Service.Type, scope: CoreShell::ShellServiceScope = .singleton, factory: @escaping @Sendable () -> Service) -> Swift::Bool
+  final public func resolve<Service>(_ type: Service.Type) -> Service?
+  final public func removeAll()
+  @objc deinit
+}
+public enum ShellConstants {
+  public enum Storage {
+    public static let defaultCacheDirectory: Swift::String
+    public static let defaultUserCacheDirectory: Swift::String
+    public static let defaultLogDirectory: Swift::String
+    public static let defaultLogFilePrefix: Swift::String
+    public static let defaultCredentialKeys: [Swift::String]
+    public static let posixLocaleID: Swift::String
+    public static let logDayFormat: Swift::String
+    public static let logTimestampFormat: Swift::String
+  }
+  public enum Network {
+    public static let defaultRequestTimeout: Swift::Double
+    public static let defaultUploadTimeout: Swift::Double
+    public static let defaultPingTimeout: Swift::Double
+    public static let defaultPingInterval: Swift::Double
+    public static let defaultNodeCooldownSeconds: Swift::Double
+    public static let defaultNodeJitterMarginMs: Swift::Double
+    public static let defaultBatchConcurrency: Swift::Int
+    public static let idempotencyHeaderKey: Swift::String
+  }
+  public enum UI {
+    public static let defaultToastCooldown: Swift::Double
+    public static let defaultToastDuration: Swift::Double
+    public static let redactedPlaceholder: Swift::String
+  }
+  public enum Diagnostics {
+    public static let maxErrorRecords: Swift::Int
+    public static let maxTimingSamples: Swift::Int
+    public static let maxMemoryLogRecords: Swift::Int
+    public static let maxHitchRecords: Swift::Int
+    public static let hitchThresholdMs: Swift::Double
+  }
+}
+public enum ShellCryptoError : Swift::Error, Swift::Equatable, Swift::Sendable {
+  case encryptionFailed
+  case decryptionFailed
+  public static func == (a: CoreShell::ShellCryptoError, b: CoreShell::ShellCryptoError) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum ShellCrypto {
+  public static func sha256Hex(_ data: Foundation::Data) -> Swift::String
+  public static func sha256Hex(_ string: Swift::String) -> Swift::String
+  public static func sha256Hex(ofFileAt fileURL: Foundation::URL, chunkSize: Swift::Int = 65_536) throws -> Swift::String
+  public static func hmacSHA256Hex(message: Foundation::Data, key: Foundation::Data) -> Swift::String
+  public static func hmacSHA256Hex(message: Swift::String, secret: Swift::String) -> Swift::String
+  public static func generateSymmetricKey(bits: Swift::Int = 256) -> CryptoKit::SymmetricKey
+  public static func aesGCMSeal(_ plaintext: Foundation::Data, using key: CryptoKit::SymmetricKey) throws -> Foundation::Data
+  public static func aesGCMOpen(_ combined: Foundation::Data, using key: CryptoKit::SymmetricKey) throws -> Foundation::Data
+}
+public struct ShellSectionModel<SectionID, Item> : Swift::Sendable where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Hashable, Item : Swift::Sendable {
+  public let id: SectionID
+  public let title: Swift::String?
+  public let subtitle: Swift::String?
+  public var items: [Item]
+  public init(id: SectionID, title: Swift::String? = nil, subtitle: Swift::String? = nil, items: [Item] = [])
+}
+public typealias ShellDiffableHeaderList<SectionID, Item, CellContent, HeaderContent> = CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, UIKit::UIView> where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Hashable, Item : Swift::Sendable, CellContent : UIKit::UIView, HeaderContent : UIKit::UIView
+public typealias ShellDiffablePlainList<SectionID, Item, CellContent> = CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, UIKit::UIView, UIKit::UIView> where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Hashable, Item : Swift::Sendable, CellContent : UIKit::UIView
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent> : UIKit::UIView, UIKit::UICollectionViewDelegate where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Hashable, Item : Swift::Sendable, CellContent : UIKit::UIView, HeaderContent : UIKit::UIView, FooterContent : UIKit::UIView {
+  public typealias SectionType = CoreShell::ShellSectionModel<SectionID, Item>
+  public typealias DataSource = UIKit::UICollectionViewDiffableDataSource<SectionID, Item>
+  public typealias Snapshot = UIKit::NSDiffableDataSourceSnapshot<SectionID, Item>
+  public typealias ConfigureCell = @_Concurrency::MainActor @Sendable (_ view: CellContent, _ item: Item, _ indexPath: Foundation::IndexPath) -> Swift::Void
+  public typealias ConfigureHeader = @_Concurrency::MainActor @Sendable (_ view: HeaderContent, _ section: CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionType, _ sectionIndex: Swift::Int) -> Swift::Void
+  public typealias ConfigureFooter = @_Concurrency::MainActor @Sendable (_ view: FooterContent, _ section: CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionType, _ sectionIndex: Swift::Int) -> Swift::Void
+  public typealias SelectItem = @_Concurrency::MainActor @Sendable (_ item: Item, _ indexPath: Foundation::IndexPath) -> Swift::Void
+  @_Concurrency::MainActor final public var view: UIKit::UIView {
+    get
+  }
+  @_Concurrency::MainActor final public let collectionView: UIKit::UICollectionView
+  @_Concurrency::MainActor final public var currentSections: [CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionType] {
+    get
+  }
+  @_Concurrency::MainActor final public var currentState: CoreShell::ShellListState {
+    get
+  }
+  @_Concurrency::MainActor final public var currentStatus: CoreShell::ShellListStatus {
+    get
+  }
+  @_Concurrency::MainActor final public var isLoadingMorePage: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public var hasMore: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public var currentGeneration: Swift::UInt64 {
+    get
+  }
+  @_Concurrency::MainActor final public let statusView: CoreShell::ShellDefaultStatusView
+  @_Concurrency::MainActor public init(layout: UIKit::UICollectionViewLayout? = nil, prefetchOffsetFromEnd: Swift::Int = 3, configureCell: @escaping CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureCell, configureHeader: CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureHeader? = nil, configureFooter: CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureFooter? = nil)
+  @discardableResult
+  @_Concurrency::MainActor final public func onSelect(_ handler: @escaping CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SelectItem) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePullToRefresh(_ handler: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePagination(_ handler: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePaginationWithGeneration(_ handler: @escaping @_Concurrency::MainActor @Sendable (_ generation: Swift::UInt64) -> Swift::Void) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onStatusAction(_ handler: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void) -> Self
+  @_Concurrency::MainActor final public func setStatus(_ newStatus: CoreShell::ShellListStatus)
+  @_Concurrency::MainActor final public var currentSnapshot: CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::Snapshot {
+    get
+  }
+  @_Concurrency::MainActor final public func reload(sections newSections: [CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionType], hasMore: Swift::Bool = true, animated: Swift::Bool = true)
+  @discardableResult
+  @_Concurrency::MainActor final public func append(items newItems: [Item], toSection sectionID: SectionID, hasMore: Swift::Bool, animated: Swift::Bool = true, generation: Swift::UInt64? = nil) -> Swift::Bool
+  @_Concurrency::MainActor final public func reconfigure(items targetItems: [Item], animated: Swift::Bool = true)
+  @_Concurrency::MainActor final public func delete(items targetItems: [Item], animated: Swift::Bool = true)
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, didSelectItemAt indexPath: Foundation::IndexPath)
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, willDisplay cell: UIKit::UICollectionViewCell, forItemAt indexPath: Foundation::IndexPath)
+  @objc deinit
+}
+extension CoreShell::ShellDiffableCollectionList where HeaderContent == UIKit::UIView, FooterContent == UIKit::UIView {
+  @_Concurrency::MainActor convenience public init(layout: UIKit::UICollectionViewLayout? = nil, prefetchOffsetFromEnd: Swift::Int = 3, configureCell: @escaping CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureCell)
+}
+extension CoreShell::ShellDiffableCollectionList where FooterContent == UIKit::UIView {
+  @_Concurrency::MainActor convenience public init(layout: UIKit::UICollectionViewLayout? = nil, prefetchOffsetFromEnd: Swift::Int = 3, configureCell: @escaping CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureCell, configureHeader: @escaping CoreShell::ShellDiffableCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureHeader)
+}
+public protocol ShellEvent : Swift::Sendable {
+}
+public actor ShellEventBus {
+  public init()
+  public func publish<Event>(_ event: Event) where Event : CoreShell::ShellEvent
+  public func subscribe<Event>(_ type: Event.Type) -> _Concurrency::AsyncStream<Event> where Event : CoreShell::ShellEvent
+  public func subscriberCount<Event>(for type: Event.Type) -> Swift::Int where Event : CoreShell::ShellEvent
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public enum ShellRecoveryAction : Swift::Equatable, Swift::Sendable {
+  case retry
+  case inspectExistingRecord(title: Swift::String)
+  case openNetworkSettings
+  public var defaultButtonTitle: Swift::String {
+    get
+  }
+  public static func == (a: CoreShell::ShellRecoveryAction, b: CoreShell::ShellRecoveryAction) -> Swift::Bool
+}
+public struct ShellFailurePresentation : Swift::Equatable, Swift::Sendable {
+  public let title: Swift::String
+  public let message: Swift::String
+  public let isWriteOperation: Swift::Bool
+  public let suggestedAction: CoreShell::ShellRecoveryAction
+  public init(title: Swift::String, message: Swift::String, isWriteOperation: Swift::Bool, suggestedAction: CoreShell::ShellRecoveryAction = .retry)
+  public var actionTitle: Swift::String {
+    get
+  }
+  public static func == (a: CoreShell::ShellFailurePresentation, b: CoreShell::ShellFailurePresentation) -> Swift::Bool
+}
+public enum ShellFailureMapper {
+  public static func makePresentation(from error: any Swift::Error, endpoint: any CoreShell::ShellEndpoint, hasExistingContent: Swift::Bool) -> CoreShell::ShellFailurePresentation
+  public static func makePresentation(from error: any Swift::Error, isWriteOperation: Swift::Bool, hasExistingContent: Swift::Bool) -> CoreShell::ShellFailurePresentation
+}
+public actor ShellToastDeduplicator {
+  public static let shared: CoreShell::ShellToastDeduplicator
+  public init(cooldown: Foundation::TimeInterval = ShellConstants.UI.defaultToastCooldown)
+  public func shouldShow(_ message: Swift::String, now: Foundation::Date = Date()) -> Swift::Bool
+  public func reset()
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public enum ShellFailurePresenter {
+  @discardableResult
+  @_Concurrency::MainActor public static func present(error: any Swift::Error, isWriteOperation: Swift::Bool, hasExistingContent: Swift::Bool, deduplicator: CoreShell::ShellToastDeduplicator = .shared, hud: (any CoreShell::ShellHUDProtocol)? = nil, nodeSelector: CoreShell::ShellNodeSelector? = nil, onInlineError: (@_Concurrency::MainActor @Sendable (_ presentation: CoreShell::ShellFailurePresentation) -> Swift::Void)? = nil) -> CoreShell::ShellFailurePresentation
+}
+public struct ShellValidationRule : Swift::Sendable {
+  public init(_ check: @escaping @Sendable (Swift::String) -> Swift::String?)
+  public func validate(_ value: Swift::String) -> Swift::String?
+  public static func nonEmpty(message: Swift::String = "该项不能为空") -> CoreShell::ShellValidationRule
+  public static func minLength(_ min: Swift::Int, message: Swift::String? = nil) -> CoreShell::ShellValidationRule
+  public static func maxLength(_ max: Swift::Int, message: Swift::String? = nil) -> CoreShell::ShellValidationRule
+  public static func regex(_ pattern: Swift::String, message: Swift::String) -> CoreShell::ShellValidationRule
+  public static func email(message: Swift::String = "请输入有效的邮箱地址") -> CoreShell::ShellValidationRule
+  public static func phoneCN(message: Swift::String = "请输入有效的中国大陆手机号") -> CoreShell::ShellValidationRule
+}
+extension CoreShell::ShellInput {
+  @_Concurrency::MainActor final public func setRules(_ rules: [CoreShell::ShellValidationRule])
+}
+public enum ShellHapticStyle : Swift::Sendable {
+  case light
+  case medium
+  case heavy
+  case selection
+  case success
+  case warning
+  case error
+  public static func == (a: CoreShell::ShellHapticStyle, b: CoreShell::ShellHapticStyle) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@_Concurrency::MainActor public enum ShellHaptics {
+  @_Concurrency::MainActor public static func trigger(_ style: CoreShell::ShellHapticStyle)
+}
+@objc @_inheritsConvenienceInitializers @_Concurrency::MainActor open class ShellTabBarController : UIKit::UITabBarController {
+  @_Concurrency::MainActor @objc override dynamic open func viewDidLoad()
+  @objc deinit
+  @_Concurrency::MainActor open func applyTheme(_ theme: CoreShell::ShellTheme)
+  @available(iOS 18.0, *)
+  @_Concurrency::MainActor @objc override dynamic public init(tabs: [UIKit::UITab])
+  @_Concurrency::MainActor @objc override dynamic public init(nibName nibNameOrNil: Swift::String?, bundle nibBundleOrNil: Foundation::Bundle?)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+}
+extension Swift::Collection {
+  public subscript(safe index: Self.Index) -> Self.Element? {
+    get
+  }
+  public var isNotEmpty: Swift::Bool {
+    get
+  }
+}
+extension Swift::Array {
+  public func chunked(into size: Swift::Int) -> [[Element]]
+}
+extension Swift::Sequence where Self.Element : Swift::Hashable {
+  public func uniqued() -> [Self.Element]
+}
+extension Swift::Sequence {
+  public func uniqued<Key>(by keyExtractor: (Self.Element) -> Key) -> [Self.Element] where Key : Swift::Hashable
+}
+extension Swift::Comparable {
+  public func clamped(to limits: Swift::ClosedRange<Self>) -> Self
+}
+extension Swift::Int64 {
+  public var shellFormattedByteSize: Swift::String {
+    get
+  }
+}
+extension Swift::Int {
+  public var shellCompactChineseCount: Swift::String {
+    get
+  }
+}
+public struct ShellStringProxy : Swift::Sendable {
+  public var trimmed: Swift::String {
+    get
+  }
+  public var isBlank: Swift::Bool {
+    get
+  }
+  public var nonEmpty: Swift::String? {
+    get
+  }
+  public var urlEncoded: Swift::String {
+    get
+  }
+  public var urlDecoded: Swift::String {
+    get
+  }
+  public var toURL: Foundation::URL? {
+    get
+  }
+  public var maskedPhone: Swift::String {
+    get
+  }
+  public var maskedEmail: Swift::String {
+    get
+  }
+  public func truncated(to maxLength: Swift::Int, trailing: Swift::String = "…") -> Swift::String
+  public func matches(regex pattern: Swift::String) -> Swift::Bool
+  public func replacing(regex pattern: Swift::String, with replacement: Swift::String) -> Swift::String
+  public var base64Encoded: Swift::String {
+    get
+  }
+  public var base64Decoded: Swift::String? {
+    get
+  }
+}
+extension Swift::String {
+  public var shell: CoreShell::ShellStringProxy {
+    get
+  }
+}
+public struct ShellDataProxy : Swift::Sendable {
+  public var hexString: Swift::String {
+    get
+  }
+  public var utf8String: Swift::String? {
+    get
+  }
+  public var prettyPrintedJSON: Swift::String? {
+    get
+  }
+  public func decoded<T>(_ type: T.Type, decoder: Foundation::JSONDecoder = JSONDecoder()) throws -> T where T : Swift::Decodable
+}
+extension Foundation::Data {
+  public var shell: CoreShell::ShellDataProxy {
+    get
+  }
+}
+public struct ShellDateProxy : Swift::Sendable {
+  public var unixMilliseconds: Swift::Int64 {
+    get
+  }
+  public func formatted(_ format: Swift::String = "yyyy-MM-dd HH:mm:ss", localeIdentifier: Swift::String = ShellConstants.Storage.posixLocaleID) -> Swift::String
+  public func relativeTimeString(relativeTo now: Foundation::Date = Date()) -> Swift::String
+  public var isToday: Swift::Bool {
+    get
+  }
+  public var isYesterday: Swift::Bool {
+    get
+  }
+  public var startOfDay: Foundation::Date {
+    get
+  }
+  public var endOfDay: Foundation::Date {
+    get
+  }
+}
+extension Foundation::Date {
+  public var shell: CoreShell::ShellDateProxy {
+    get
+  }
+}
+public struct ShellURLProxy : Swift::Sendable {
+  public var queryParameters: [Swift::String : Swift::String] {
+    get
+  }
+  public func appendingQueryItems(_ params: [Swift::String : Swift::String]) -> Foundation::URL
+}
+extension Foundation::URL {
+  public var shell: CoreShell::ShellURLProxy {
+    get
+  }
+}
+public enum ShellToastStyle : Swift::Sendable {
+  case info
+  case success
+  case warning
+  case error
+  public static func == (a: CoreShell::ShellToastStyle, b: CoreShell::ShellToastStyle) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public protocol ShellHUDProtocol : Swift::Sendable {
+  @_Concurrency::MainActor func toast(_ message: Swift::String, style: CoreShell::ShellToastStyle, duration: Foundation::TimeInterval)
+  @_Concurrency::MainActor func showLoading(_ message: Swift::String?)
+  @_Concurrency::MainActor func hideLoading()
+  @_Concurrency::MainActor func alert(title: Swift::String, message: Swift::String?, confirmTitle: Swift::String, onConfirm: (@_Concurrency::MainActor @Sendable () -> Swift::Void)?)
+  @_Concurrency::MainActor func sheet(_ viewController: UIKit::UIViewController, detents: [UIKit::UISheetPresentationController.UIKit::Detent])
+}
+extension CoreShell::ShellHUDProtocol {
+  @_Concurrency::MainActor public func toast(_ message: Swift::String, style: CoreShell::ShellToastStyle = .info, duration: Foundation::TimeInterval = 2.0)
+  @_Concurrency::MainActor public func showLoading(_ message: Swift::String? = nil)
+  @_Concurrency::MainActor public func sheet(_ viewController: UIKit::UIViewController, detents: [UIKit::UISheetPresentationController.UIKit::Detent] = [.medium(), .large()])
+}
+final public class DefaultShellHUD : CoreShell::ShellHUDProtocol, @unchecked Swift::Sendable {
+  public init()
+  @_Concurrency::MainActor final public func toast(_ message: Swift::String, style: CoreShell::ShellToastStyle = .info, duration: Foundation::TimeInterval = 2.0)
+  @_Concurrency::MainActor final public func showLoading(_ message: Swift::String? = nil)
+  @_Concurrency::MainActor final public func hideLoading()
+  @_Concurrency::MainActor final public func alert(title: Swift::String, message: Swift::String?, confirmTitle: Swift::String = ShellL10n.string(for: .confirm), onConfirm: (@_Concurrency::MainActor @Sendable () -> Swift::Void)? = nil)
+  @_Concurrency::MainActor final public func sheet(_ viewController: UIKit::UIViewController, detents: [UIKit::UISheetPresentationController.UIKit::Detent] = [.medium(), .large()])
+  @objc deinit
+}
+public actor ShellImagePipeline {
+  public static let shared: CoreShell::ShellImagePipeline
+  public init(diskCache: CoreShell::ShellDiskCache = Shell.cache, session: Foundation::URLSession = .shared, memoryCostLimitBytes: Swift::Int = 32 * 1024 * 1024, defaultDiskTTL: Foundation::TimeInterval = 7 * 24 * 3600)
+  public static func memoryCacheKey(for url: Foundation::URL, maxPixelSize: CoreFoundation::CGFloat) -> Swift::String
+  public static func memoryCacheKey(for url: Foundation::URL, transform: CoreShell::ShellImageTransform) -> Swift::String
+  public func cachedImage(for url: Foundation::URL, maxPixelSize: CoreFoundation::CGFloat) -> UIKit::UIImage?
+  public func cachedImage(for url: Foundation::URL, transform: CoreShell::ShellImageTransform) -> UIKit::UIImage?
+  public func loadImage(url: Foundation::URL, maxPixelSize: CoreFoundation::CGFloat) async -> UIKit::UIImage?
+  public func loadImage(url: Foundation::URL, transform: CoreShell::ShellImageTransform) async -> UIKit::UIImage?
+  public func processImage(data: Foundation::Data, cacheKey: Swift::String? = nil, transform: CoreShell::ShellImageTransform) async throws -> UIKit::UIImage
+  public func prefetch(urls: [Foundation::URL], maxPixelSize: CoreFoundation::CGFloat)
+  public func prefetch(urls: [Foundation::URL], transform: CoreShell::ShellImageTransform)
+  public func clearMemoryCache()
+  public static func downsampleInBackground(data: Foundation::Data, maxPixelSize: CoreFoundation::CGFloat) async -> UIKit::UIImage?
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public struct ShellRGBAColor : Swift::Hashable, Swift::Codable, Swift::Sendable {
+  public let red: Swift::UInt8
+  public let green: Swift::UInt8
+  public let blue: Swift::UInt8
+  public let alpha: Swift::UInt8
+  public static let white: CoreShell::ShellRGBAColor
+  public static let black: CoreShell::ShellRGBAColor
+  public static let clear: CoreShell::ShellRGBAColor
+  public init(red: Swift::UInt8, green: Swift::UInt8, blue: Swift::UInt8, alpha: Swift::UInt8 = 255)
+  public init(uiColor: UIKit::UIColor)
+  public var uiColor: UIKit::UIColor {
+    get
+  }
+  public var cgColor: CoreGraphics::CGColor {
+    get
+  }
+  public var hexKey: Swift::String {
+    get
+  }
+  public static func == (a: CoreShell::ShellRGBAColor, b: CoreShell::ShellRGBAColor) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+  public init(from decoder: any Swift::Decoder) throws
+}
+public struct ShellNormalizedCropRect : Swift::Hashable, Swift::Codable, Swift::Sendable {
+  public let x: Swift::Double
+  public let y: Swift::Double
+  public let width: Swift::Double
+  public let height: Swift::Double
+  public init?(x: Swift::Double, y: Swift::Double, width: Swift::Double, height: Swift::Double)
+  public static func == (a: CoreShell::ShellNormalizedCropRect, b: CoreShell::ShellNormalizedCropRect) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+  public init(from decoder: any Swift::Decoder) throws
+}
+public enum ShellImageRotation : Swift::Int, Swift::Hashable, Swift::Codable, Swift::Sendable {
+  case none
+  case clockwise90
+  case clockwise180
+  case clockwise270
+  public init?(rawValue: Swift::Int)
+  public typealias RawValue = Swift::Int
+  public var rawValue: Swift::Int {
+    get
+  }
+}
+public struct ShellColorAdjustment : Swift::Hashable, Swift::Codable, Swift::Sendable {
+  public let brightness: Swift::Double
+  public let contrast: Swift::Double
+  public let saturation: Swift::Double
+  public init(brightness: Swift::Double = 0.0, contrast: Swift::Double = 1.0, saturation: Swift::Double = 1.0)
+  public var isIdentity: Swift::Bool {
+    get
+  }
+  public static func == (a: CoreShell::ShellColorAdjustment, b: CoreShell::ShellColorAdjustment) -> Swift::Bool
+  public func encode(to encoder: any Swift::Encoder) throws
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+  public init(from decoder: any Swift::Decoder) throws
+}
+public enum ShellWatermarkPosition : Swift::String, Swift::Hashable, Swift::Codable, Swift::Sendable {
+  case topLeft
+  case topRight
+  case bottomLeft
+  case bottomRight
+  case center
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public enum ShellImageWatermark : Swift::Hashable, Swift::Sendable {
+  case text(Swift::String, fontSize: Swift::Double = 14.0, color: CoreShell::ShellRGBAColor = ShellRGBAColor(red: 255, green: 255, blue: 255, alpha: 230), position: CoreShell::ShellWatermarkPosition = .bottomRight, inset: Swift::Double = 8.0)
+  case image(Foundation::Data, maxPixelSize: Swift::Int = 48, opacity: Swift::Double = 0.9, position: CoreShell::ShellWatermarkPosition = .bottomRight, inset: Swift::Double = 8.0)
+  public static func == (a: CoreShell::ShellImageWatermark, b: CoreShell::ShellImageWatermark) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellImageTransform : Swift::Hashable, Swift::Sendable {
+  public enum Resize : Swift::String, Swift::Sendable {
+    case fit, centerCrop
+    public init?(rawValue: Swift::String)
+    public typealias RawValue = Swift::String
+    public var rawValue: Swift::String {
+      get
+    }
+  }
+  public let width: Swift::Int
+  public let height: Swift::Int
+  public let resize: CoreShell::ShellImageTransform.CoreShell::Resize
+  public let grayscale: Swift::Bool
+  public let cropRegion: CoreShell::ShellNormalizedCropRect?
+  public let rotation: CoreShell::ShellImageRotation
+  public let flipHorizontal: Swift::Bool
+  public let flipVertical: Swift::Bool
+  public let cornerRadius: Swift::Int
+  public let backgroundColor: CoreShell::ShellRGBAColor?
+  public let blurRadius: Swift::Double
+  public let colorAdjustment: CoreShell::ShellColorAdjustment?
+  public let watermark: CoreShell::ShellImageWatermark?
+  public init?(width: Swift::Int, height: Swift::Int, resize: CoreShell::ShellImageTransform.CoreShell::Resize = .fit, grayscale: Swift::Bool = false, cropRegion: CoreShell::ShellNormalizedCropRect? = nil, rotation: CoreShell::ShellImageRotation = .none, flipHorizontal: Swift::Bool = false, flipVertical: Swift::Bool = false, cornerRadius: Swift::Int = 0, backgroundColor: CoreShell::ShellRGBAColor? = nil, blurRadius: Swift::Double = 0.0, colorAdjustment: CoreShell::ShellColorAdjustment? = nil, watermark: CoreShell::ShellImageWatermark? = nil)
+  public static func == (a: CoreShell::ShellImageTransform, b: CoreShell::ShellImageTransform) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum ShellImageProcessor {
+  public enum Format : Swift::Hashable, Swift::Sendable {
+    case png
+    case jpeg(quality: Swift::Double)
+    case heic(quality: Swift::Double)
+    public static func == (a: CoreShell::ShellImageProcessor.CoreShell::Format, b: CoreShell::ShellImageProcessor.CoreShell::Format) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum ProcessingError : Swift::Error, Swift::Equatable, Swift::Sendable {
+    case invalidImage
+    case invalidQuality
+    case invalidBudget
+    case unsupportedFormat
+    case renderingFailed
+    case encodingFailed
+    public static func == (a: CoreShell::ShellImageProcessor.CoreShell::ProcessingError, b: CoreShell::ShellImageProcessor.CoreShell::ProcessingError) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public static var isHEICEncodingSupported: Swift::Bool {
+    get
+  }
+  public static func image(from data: Foundation::Data, transform: CoreShell::ShellImageTransform) async throws -> UIKit::UIImage
+  public static func encode(_ data: Foundation::Data, transform: CoreShell::ShellImageTransform, format: CoreShell::ShellImageProcessor.CoreShell::Format, stripMetadata: Swift::Bool = true) async throws -> Foundation::Data
+  public static func stripMetadata(from data: Foundation::Data, format: CoreShell::ShellImageProcessor.CoreShell::Format = .jpeg(quality: 0.9)) async throws -> Foundation::Data
+  public static func containsSensitiveMetadata(in data: Foundation::Data) -> Swift::Bool
+  public static func encodeFittingMaxBytes(_ data: Foundation::Data, maxBytes: Swift::Int, maxDimension: Swift::Int = 2048, preferHEIC: Swift::Bool = false, minQuality: Swift::Double = 0.15) async throws -> Foundation::Data
+  public static func dominantColor(from data: Foundation::Data) async throws -> CoreShell::ShellRGBAColor
+}
+public enum ShellLaunchPhase : Swift::Int, Swift::Comparable, Swift::CaseIterable, Swift::Sendable {
+  case preConsentCritical
+  case preConsentDeferred
+  case postConsent
+  public static func < (lhs: CoreShell::ShellLaunchPhase, rhs: CoreShell::ShellLaunchPhase) -> Swift::Bool
+  public init?(rawValue: Swift::Int)
+  public typealias AllCases = [CoreShell::ShellLaunchPhase]
+  public typealias RawValue = Swift::Int
+  nonisolated public static var allCases: [CoreShell::ShellLaunchPhase] {
+    get
+  }
+  public var rawValue: Swift::Int {
+    get
+  }
+}
+public enum ShellLaunchTaskState : Swift::Equatable, Swift::Sendable {
+  case pending
+  case running
+  case succeeded
+  case failed(Swift::String)
+  public static func == (a: CoreShell::ShellLaunchTaskState, b: CoreShell::ShellLaunchTaskState) -> Swift::Bool
+}
+public struct ShellLaunchContext : Swift::Sendable {
+  public let config: CoreShell::ShellConfig
+  public let container: CoreShell::ShellContainer
+  public init(config: CoreShell::ShellConfig, container: CoreShell::ShellContainer)
+}
+public protocol ShellLaunchTask : Swift::Sendable {
+  static var identifier: Swift::String { get }
+  var phase: CoreShell::ShellLaunchPhase { get }
+  var dependencies: [Swift::String] { get }
+  var timeout: Foundation::TimeInterval { get }
+  func execute(context: CoreShell::ShellLaunchContext) async throws
+}
+extension CoreShell::ShellLaunchTask {
+  public var dependencies: [Swift::String] {
+    get
+  }
+  public var timeout: Foundation::TimeInterval {
+    get
+  }
+}
+public enum ShellLaunchSchedulerError : Swift::Error, Swift::Equatable, Foundation::LocalizedError, Swift::Sendable {
+  case duplicateIdentifier(Swift::String)
+  case cyclicDependency([Swift::String])
+  case missingDependency(task: Swift::String, dependency: Swift::String)
+  case invalidPhaseDependency(task: Swift::String, taskPhase: CoreShell::ShellLaunchPhase, dependency: Swift::String, dependencyPhase: CoreShell::ShellLaunchPhase)
+  case unsatisfiedCrossPhaseDependency(task: Swift::String, dependency: Swift::String)
+  case taskTimeout(Swift::String)
+  public var errorDescription: Swift::String? {
+    get
+  }
+  public static func == (a: CoreShell::ShellLaunchSchedulerError, b: CoreShell::ShellLaunchSchedulerError) -> Swift::Bool
+}
+public actor ShellLaunchScheduler {
+  public init(kvStorage: any CoreShell::ShellKVStorage, logger: CoreShell::DefaultShellLogger = DefaultShellLogger(), clock: any CoreShell::ShellClock = SystemShellClock())
+  @discardableResult
+  public func register(_ task: any CoreShell::ShellLaunchTask) -> Swift::Bool
+  public func registerStrict(_ task: any CoreShell::ShellLaunchTask) throws
+  public func hasPrivacyConsent() -> Swift::Bool
+  public func state(for identifier: Swift::String) -> CoreShell::ShellLaunchTaskState
+  public func executedTaskIdentifiers() -> Swift::Set<Swift::String>
+  public func resolveExecutionOrder(for phase: CoreShell::ShellLaunchPhase) throws -> [any CoreShell::ShellLaunchTask]
+  public func run(phase: CoreShell::ShellLaunchPhase, context: CoreShell::ShellLaunchContext) async throws
+  public func grantPrivacyConsent(context: CoreShell::ShellLaunchContext) async throws
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+@_Concurrency::MainActor public struct ShellLayoutProxy {
+  @discardableResult
+  @_Concurrency::MainActor public func pinEdges(to target: UIKit::UIView, inset: CoreFoundation::CGFloat = 0) -> CoreShell::ShellLayoutProxy
+  @discardableResult
+  @_Concurrency::MainActor public func pinEdges(to guide: UIKit::UILayoutGuide, inset: CoreFoundation::CGFloat = 0) -> CoreShell::ShellLayoutProxy
+  @discardableResult
+  @_Concurrency::MainActor public func pinTopAndHorizontal(to guide: UIKit::UILayoutGuide, inset: CoreFoundation::CGFloat = 0) -> CoreShell::ShellLayoutProxy
+  @discardableResult
+  @_Concurrency::MainActor public func size(width: CoreFoundation::CGFloat? = nil, height: CoreFoundation::CGFloat? = nil, priority: UIKit::UILayoutPriority = UILayoutPriority(999)) -> CoreShell::ShellLayoutProxy
+  @discardableResult
+  @_Concurrency::MainActor public func hugging(_ priority: UIKit::UILayoutPriority, for axis: UIKit::NSLayoutConstraint.UIKit::Axis) -> CoreShell::ShellLayoutProxy
+  @discardableResult
+  @_Concurrency::MainActor public func compressionResistance(_ priority: UIKit::UILayoutPriority, for axis: UIKit::NSLayoutConstraint.UIKit::Axis) -> CoreShell::ShellLayoutProxy
+  @discardableResult
+  @_Concurrency::MainActor public func centerInSuperview() -> CoreShell::ShellLayoutProxy
+}
+extension UIKit::UIView {
+  @_Concurrency::MainActor public var shell: CoreShell::ShellLayoutProxy {
+    get
+  }
+}
+public enum ShellListStatus : Swift::Equatable, Swift::Sendable {
+  case idle
+  case loading(message: Swift::String? = ShellL10n.string(for: .loading))
+  case loaded
+  case empty(title: Swift::String = ShellL10n.string(for: .empty), subtitle: Swift::String? = nil, actionTitle: Swift::String? = nil)
+  case error(message: Swift::String, retryTitle: Swift::String = ShellL10n.string(for: .retry))
+  public static func == (a: CoreShell::ShellListStatus, b: CoreShell::ShellListStatus) -> Swift::Bool
+}
+@objc @_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellDefaultStatusView : UIKit::UIView {
+  @_Concurrency::MainActor final public var onAction: (@_Concurrency::MainActor @Sendable () -> Swift::Void)?
+  @_Concurrency::MainActor final public var lastRenderedStatus: CoreShell::ShellListStatus {
+    get
+  }
+  @_Concurrency::MainActor @objc override dynamic public init(frame: CoreFoundation::CGRect)
+  @_Concurrency::MainActor final public func render(status: CoreShell::ShellListStatus, hasExistingItems: Swift::Bool)
+  @objc deinit
+}
+public struct ShellMappingStrategy : Swift::Sendable {
+  public enum KeyStrategy : Swift::Sendable {
+    case useDefaultKeys
+    case snakeCase
+    public static func == (a: CoreShell::ShellMappingStrategy.CoreShell::KeyStrategy, b: CoreShell::ShellMappingStrategy.CoreShell::KeyStrategy) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public enum DateStrategy : Swift::Sendable {
+    case deferredToDate
+    case secondsSince1970
+    case millisecondsSince1970
+    case iso8601
+    public static func == (a: CoreShell::ShellMappingStrategy.CoreShell::DateStrategy, b: CoreShell::ShellMappingStrategy.CoreShell::DateStrategy) -> Swift::Bool
+    public func hash(into hasher: inout Swift::Hasher)
+    public var hashValue: Swift::Int {
+      get
+    }
+  }
+  public let keyStrategy: CoreShell::ShellMappingStrategy.CoreShell::KeyStrategy
+  public let dateStrategy: CoreShell::ShellMappingStrategy.CoreShell::DateStrategy
+  public init(keyStrategy: CoreShell::ShellMappingStrategy.CoreShell::KeyStrategy = .useDefaultKeys, dateStrategy: CoreShell::ShellMappingStrategy.CoreShell::DateStrategy = .secondsSince1970)
+  public static let `default`: CoreShell::ShellMappingStrategy
+  public static let snakeCase: CoreShell::ShellMappingStrategy
+}
+public enum ShellModelMapper {
+  public static func decode<T>(_ type: T.Type = T.self, from dictionary: [Swift::String : Any], strategy: CoreShell::ShellMappingStrategy = .default) throws -> T where T : Swift::Decodable
+  public static func decodeArray<T>(_ type: T.Type = T.self, from array: [[Swift::String : Any]], strategy: CoreShell::ShellMappingStrategy = .default) throws -> [T] where T : Swift::Decodable
+  public static func decode<T>(_ type: T.Type = T.self, from jsonString: Swift::String, strategy: CoreShell::ShellMappingStrategy = .default) throws -> T where T : Swift::Decodable
+  public static func decode<T>(_ type: T.Type = T.self, from data: Foundation::Data, strategy: CoreShell::ShellMappingStrategy = .default) throws -> T where T : Swift::Decodable
+  public static func encodeToDictionary<T>(_ value: T, strategy: CoreShell::ShellMappingStrategy = .default) throws -> [Swift::String : Any] where T : Swift::Encodable
+  public static func encodeToDictionaryArray<T>(_ values: [T], strategy: CoreShell::ShellMappingStrategy = .default) throws -> [[Swift::String : Any]] where T : Swift::Encodable
+  public static func encodeToJSONString<T>(_ value: T, prettyPrinted: Swift::Bool = false, strategy: CoreShell::ShellMappingStrategy = .default) throws -> Swift::String where T : Swift::Encodable
+  public static func encodeToData<T>(_ value: T, prettyPrinted: Swift::Bool = false, strategy: CoreShell::ShellMappingStrategy = .default) throws -> Foundation::Data where T : Swift::Encodable
+}
+public protocol ShellMappable : Swift::Decodable, Swift::Encodable, Swift::Sendable {
+}
+extension CoreShell::ShellMappable {
+  public static func from(dictionary: [Swift::String : Any], strategy: CoreShell::ShellMappingStrategy = .default) throws -> Self
+  public static func from(array: [[Swift::String : Any]], strategy: CoreShell::ShellMappingStrategy = .default) throws -> [Self]
+  public static func from(jsonString: Swift::String, strategy: CoreShell::ShellMappingStrategy = .default) throws -> Self
+  public static func from(data: Foundation::Data, strategy: CoreShell::ShellMappingStrategy = .default) throws -> Self
+  public func toDictionary(strategy: CoreShell::ShellMappingStrategy = .default) throws -> [Swift::String : Any]
+  public func toJSONString(prettyPrinted: Swift::Bool = false, strategy: CoreShell::ShellMappingStrategy = .default) throws -> Swift::String
+}
+public protocol ShellLosslessConvertible : Swift::Decodable, Swift::Encodable, Swift::Sendable {
+  static func losslessDecode(from container: any Swift::SingleValueDecodingContainer) throws -> Self
+}
+extension Swift::String : CoreShell::ShellLosslessConvertible {
+  public static func losslessDecode(from container: any Swift::SingleValueDecodingContainer) throws -> Swift::String
+}
+extension Swift::Int : CoreShell::ShellLosslessConvertible {
+  public static func losslessDecode(from container: any Swift::SingleValueDecodingContainer) throws -> Swift::Int
+}
+extension Swift::Double : CoreShell::ShellLosslessConvertible {
+  public static func losslessDecode(from container: any Swift::SingleValueDecodingContainer) throws -> Swift::Double
+}
+extension Swift::Bool : CoreShell::ShellLosslessConvertible {
+  public static func losslessDecode(from container: any Swift::SingleValueDecodingContainer) throws -> Swift::Bool
+}
+@propertyWrapper public struct ShellLossless<Value> : Swift::Codable, Swift::Equatable, Swift::Sendable where Value : CoreShell::ShellLosslessConvertible, Value : Swift::Equatable {
+  public var wrappedValue: Value
+  public init(wrappedValue: Value)
+  public init(from decoder: any Swift::Decoder) throws
+  public func encode(to encoder: any Swift::Encoder) throws
+  public static func == (a: CoreShell::ShellLossless<Value>, b: CoreShell::ShellLossless<Value>) -> Swift::Bool
+}
+public enum ShellHTTPMethod : Swift::String, Swift::Sendable {
+  case get
+  case head
+  case options
+  case post
+  case put
+  case patch
+  case delete
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public enum ShellIdempotencyMode : Swift::Equatable, Swift::Sendable {
+  case safeMethodOnly
+  case alwaysAllowFailover(idempotencyKey: Swift::String? = nil)
+  case neverFailover(idempotencyKey: Swift::String? = nil)
+  public static func == (a: CoreShell::ShellIdempotencyMode, b: CoreShell::ShellIdempotencyMode) -> Swift::Bool
+}
+public protocol ShellEndpoint : Swift::Sendable {
+  var path: Swift::String { get }
+  var method: CoreShell::ShellHTTPMethod { get }
+  var query: [Swift::String : Swift::String] { get }
+  var headers: [Swift::String : Swift::String] { get }
+  var bodyData: Foundation::Data? { get }
+  var timeout: Foundation::TimeInterval { get }
+  var requiresAuth: Swift::Bool { get }
+  var baseURLOverride: Foundation::URL? { get }
+  var idempotencyMode: CoreShell::ShellIdempotencyMode { get }
+}
+extension CoreShell::ShellEndpoint {
+  public var query: [Swift::String : Swift::String] {
+    get
+  }
+  public var headers: [Swift::String : Swift::String] {
+    get
+  }
+  public var bodyData: Foundation::Data? {
+    get
+  }
+  public var timeout: Foundation::TimeInterval {
+    get
+  }
+  public var requiresAuth: Swift::Bool {
+    get
+  }
+  public var baseURLOverride: Foundation::URL? {
+    get
+  }
+  public var idempotencyMode: CoreShell::ShellIdempotencyMode {
+    get
+  }
+  public var canAutoFailover: Swift::Bool {
+    get
+  }
+  public var resolvedIdempotencyKey: Swift::String? {
+    get
+  }
+  public var allowsIdempotentFailover: Swift::Bool {
+    get
+  }
+}
+public protocol ShellTypedEndpoint : CoreShell::ShellEndpoint {
+  associatedtype Response : Swift::Decodable, Swift::Sendable
+}
+public struct ShellEmptyResponse : Swift::Decodable, Swift::Equatable, Swift::Sendable {
+  public init()
+  public static func == (a: CoreShell::ShellEmptyResponse, b: CoreShell::ShellEmptyResponse) -> Swift::Bool
+  public init(from decoder: any Swift::Decoder) throws
+}
+public enum ShellError : Swift::Error, Swift::Equatable, Foundation::LocalizedError, Swift::Sendable {
+  case networkUnavailable
+  case timeout
+  case cancelled
+  case unauthorized
+  case business(code: Swift::Int, message: Swift::String)
+  case server(statusCode: Swift::Int)
+  case decoding(underlying: Swift::String)
+  case sslPinningFailed
+  case integrityCheckFailed(reason: Swift::String)
+  case unknown(Swift::String)
+  public var errorDescription: Swift::String? {
+    get
+  }
+  public static func from(_ error: any Swift::Error) -> CoreShell::ShellError
+  public static func == (a: CoreShell::ShellError, b: CoreShell::ShellError) -> Swift::Bool
+}
+public struct ShellResponseEnvelope<T> : Swift::Decodable where T : Swift::Decodable {
+  public let code: Swift::Int
+  public let message: Swift::String?
+  public let data: T?
+  public init(from decoder: any Swift::Decoder) throws
+}
+public protocol ShellResponseDecoder : Swift::Sendable {
+  func decode<T>(_ type: T.Type, from data: Foundation::Data, response: Foundation::HTTPURLResponse) throws -> T where T : Swift::Decodable
+}
+public struct StandardEnvelopeDecoder : CoreShell::ShellResponseDecoder {
+  public let successCodes: Swift::Set<Swift::Int>
+  public init(successCodes: Swift::Set<Swift::Int> = [0, 200])
+  public func decode<T>(_ type: T.Type, from data: Foundation::Data, response: Foundation::HTTPURLResponse) throws -> T where T : Swift::Decodable
+}
+public struct RawJSONDecoder : CoreShell::ShellResponseDecoder {
+  public init()
+  public func decode<T>(_ type: T.Type, from data: Foundation::Data, response: Foundation::HTTPURLResponse) throws -> T where T : Swift::Decodable
+}
+public protocol ShellRequestInterceptor : Swift::Sendable {
+  func adapt(_ request: Foundation::URLRequest, for endpoint: any CoreShell::ShellEndpoint) async throws -> Foundation::URLRequest
+}
+public protocol ShellTokenProvider : Swift::Sendable {
+  func currentAccessToken() async -> Swift::String?
+  func refreshAccessToken() async throws -> Swift::String
+  func didFailToRefreshSession() async
+}
+public actor TokenRefreshCoordinator {
+  public init(provider: any CoreShell::ShellTokenProvider)
+  public func refreshToken(ifCurrentTokenMatches failedToken: Swift::String?) async throws -> Swift::String
+  public func refreshIfNeeded(expiredToken: Swift::String?) async throws -> Swift::String
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public protocol ShellTrustEvaluator : Swift::Sendable {
+  func evaluate(serverTrust: Security::SecTrust, forHost host: Swift::String) -> Swift::Bool
+}
+public struct ShellTransferProgress : Swift::Equatable, Swift::Sendable {
+  public let bytesTransferred: Swift::Int64
+  public let totalBytes: Swift::Int64
+  public var fractionCompleted: Swift::Double {
+    get
+  }
+  public init(bytesTransferred: Swift::Int64, totalBytes: Swift::Int64)
+  public static func == (a: CoreShell::ShellTransferProgress, b: CoreShell::ShellTransferProgress) -> Swift::Bool
+}
+public protocol ShellNetworkClient : Swift::Sendable {
+  func request<T>(_ endpoint: any CoreShell::ShellEndpoint) async throws -> T where T : Swift::Decodable, T : Swift::Sendable
+}
+extension CoreShell::ShellNetworkClient {
+  public func request<E>(_ endpoint: E) async throws -> E.Response where E : CoreShell::ShellTypedEndpoint
+  public func requestSessionBound<T>(_ endpoint: any CoreShell::ShellEndpoint, session: CoreShell::ShellSession = .shared, terminateOnUnauthorized: Swift::Bool = true) async throws -> T where T : Swift::Decodable, T : Swift::Sendable
+}
+final public class DefaultShellNetworkClient : CoreShell::ShellNetworkClient, @unchecked Swift::Sendable {
+  public init(baseURL: Foundation::URL, session: Foundation::URLSession? = nil, trustEvaluator: (any CoreShell::ShellTrustEvaluator)? = nil, responseDecoder: any CoreShell::ShellResponseDecoder = StandardEnvelopeDecoder(), interceptors: [any CoreShell::ShellRequestInterceptor] = [], tokenProvider: (any CoreShell::ShellTokenProvider)? = nil, nodeSelector: CoreShell::ShellNodeSelector? = nil, logger: CoreShell::DefaultShellLogger = DefaultShellLogger())
+  final public func request<T>(_ endpoint: any CoreShell::ShellEndpoint) async throws -> T where T : Swift::Decodable, T : Swift::Sendable
+  final public func download(from url: Foundation::URL, to destinationURL: Foundation::URL) -> _Concurrency::AsyncThrowingStream<CoreShell::ShellTransferProgress, any Swift::Error>
+  @objc deinit
+}
+public enum ShellWindowFactory {
+  @_Concurrency::MainActor public static func makeWindow(for scene: UIKit::UIWindowScene, nodeSelector: CoreShell::ShellNodeSelector? = nil, fallbackBaseURL: Foundation::URL? = nil) -> UIKit::UIWindow
+}
+public struct ShellEndpointNode : Swift::Hashable, Swift::Sendable {
+  public let id: Swift::String
+  public let baseURL: Foundation::URL
+  public let healthPath: Swift::String
+  public init(id: Swift::String, baseURL: Foundation::URL, healthPath: Swift::String = "/health")
+  public var healthURL: Foundation::URL {
+    get
+  }
+  public static func == (a: CoreShell::ShellEndpointNode, b: CoreShell::ShellEndpointNode) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellNodeBenchmarkResult : Swift::Sendable {
+  public let node: CoreShell::ShellEndpointNode
+  public let pingResult: CoreShell::ShellPingResult
+  public init(node: CoreShell::ShellEndpointNode, pingResult: CoreShell::ShellPingResult)
+  public var latencyMs: Swift::Double {
+    get
+  }
+}
+public actor ShellNodeSelector {
+  public init(nodes: [CoreShell::ShellEndpointNode], pingService: any CoreShell::ShellPingService = ShellHTTPPingService(), switchCooldownSeconds: Foundation::TimeInterval = ShellConstants.Network.defaultNodeCooldownSeconds, jitterMarginMs: Swift::Double = ShellConstants.Network.defaultNodeJitterMarginMs)
+  public func updateNodes(_ newNodes: [CoreShell::ShellEndpointNode])
+  public func currentNode() -> CoreShell::ShellEndpointNode?
+  public func currentBaseURL(fallback: Foundation::URL) -> Foundation::URL
+  @discardableResult
+  public func benchmarkAll(method: CoreShell::ShellHTTPMethod = .head, timeout: Foundation::TimeInterval = 3.0) async -> [CoreShell::ShellNodeBenchmarkResult]
+  public func failoverFrom(failedBaseURL: Foundation::URL) -> Foundation::URL?
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public enum ShellLogLevel : Swift::Int, Swift::Comparable, Swift::Sendable {
+  case debug
+  case info
+  case warning
+  case error
+  case none
+  public static func < (lhs: CoreShell::ShellLogLevel, rhs: CoreShell::ShellLogLevel) -> Swift::Bool
+  public init?(rawValue: Swift::Int)
+  public typealias RawValue = Swift::Int
+  public var rawValue: Swift::Int {
+    get
+  }
+}
+public enum ShellMetricEvent : Swift::Sendable {
+  case launchTaskCompleted(identifier: Swift::String, durationMs: Swift::Double, succeeded: Swift::Bool)
+  case networkRequestCompleted(path: Swift::String, statusCode: Swift::Int?, durationMs: Swift::Double, succeeded: Swift::Bool)
+  case routeOpened(path: Swift::String)
+}
+public protocol ShellTelemetryDelegate : AnyObject, Swift::Sendable {
+  func didRecordMetric(_ event: CoreShell::ShellMetricEvent)
+}
+public protocol ShellLoggerProtocol : Swift::Sendable {
+  func log(_ level: CoreShell::ShellLogLevel, category: Swift::String, message: Swift::String, isSensitive: Swift::Bool)
+}
+final public class DefaultShellLogger : CoreShell::ShellLoggerProtocol, @unchecked Swift::Sendable {
+  public init(subsystem: Swift::String = "com.enterprise.coreshell", minLevel: CoreShell::ShellLogLevel = .info)
+  final public var minLevel: CoreShell::ShellLogLevel {
+    get
+    set
+  }
+  final public var telemetryDelegate: (any CoreShell::ShellTelemetryDelegate)? {
+    get
+    set
+  }
+  final public func log(_ level: CoreShell::ShellLogLevel, category: Swift::String = "General", message: Swift::String, isSensitive: Swift::Bool = false)
+  final public func record(_ event: CoreShell::ShellMetricEvent)
+  @objc deinit
+}
+extension CoreShell::ShellLoggerProtocol {
+  public func debug(_ message: Swift::String, category: Swift::String = "General", isSensitive: Swift::Bool = false)
+  public func info(_ message: Swift::String, category: Swift::String = "General", isSensitive: Swift::Bool = false)
+  public func warning(_ message: Swift::String, category: Swift::String = "General", isSensitive: Swift::Bool = false)
+  public func error(_ message: Swift::String, category: Swift::String = "General", isSensitive: Swift::Bool = false)
+}
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellDebugPanel {
+  @_Concurrency::MainActor public static let shared: CoreShell::ShellDebugPanel
+  @_Concurrency::MainActor final public func configure(for environment: CoreShell::ShellEnvironment)
+  @_Concurrency::MainActor final public func appendNetworkLog(_ entry: Swift::String)
+  @_Concurrency::MainActor final public func recentNetworkLogs() -> [Swift::String]
+  @_Concurrency::MainActor final public func present(from presenter: UIKit::UIViewController? = nil)
+  @objc deinit
+}
+extension Swift::Optional {
+  public func or(_ fallback: @autoclosure () -> Wrapped) -> Wrapped
+  public func orOptional(_ fallback: @autoclosure () -> Wrapped?) -> Wrapped?
+}
+extension Swift::Optional where Wrapped : Swift::RangeReplaceableCollection {
+  public var orEmpty: Wrapped {
+    get
+  }
+}
+extension Swift::Optional where Wrapped == Swift::String {
+  public func nonEmpty(or fallback: @autoclosure () -> Swift::String) -> Swift::String
+  public var nonEmptyOrEmpty: Swift::String {
+    get
+  }
+}
+extension Swift::Optional where Wrapped == Swift::Bool {
+  public var orFalse: Swift::Bool {
+    get
+  }
+  public var orTrue: Swift::Bool {
+    get
+  }
+}
+extension Swift::Optional where Wrapped : Swift::AdditiveArithmetic {
+  public var orZero: Wrapped {
+    get
+  }
+}
+public enum ShellPayChannel : Swift::Hashable, Swift::Sendable {
+  case wechat
+  case alipay
+  case appleIAP
+  case custom(Swift::String)
+  public static func == (a: CoreShell::ShellPayChannel, b: CoreShell::ShellPayChannel) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellPayOrder : Swift::Equatable, Swift::Sendable {
+  public let channel: CoreShell::ShellPayChannel
+  public let payload: [Swift::String : Swift::String]
+  public init(channel: CoreShell::ShellPayChannel, payload: [Swift::String : Swift::String])
+  public static func == (a: CoreShell::ShellPayOrder, b: CoreShell::ShellPayOrder) -> Swift::Bool
+}
+public enum ShellPayResult : Swift::Equatable, Swift::Sendable {
+  case success(transactionId: Swift::String?)
+  case cancelled
+  case failed(code: Swift::Int, message: Swift::String)
+  public static func == (a: CoreShell::ShellPayResult, b: CoreShell::ShellPayResult) -> Swift::Bool
+}
+@_Concurrency::MainActor public protocol ShellPayProvider : CoreShell::ShellServicePlugin {
+  @_Concurrency::MainActor var channel: CoreShell::ShellPayChannel { get }
+  @_Concurrency::MainActor var isInstalled: Swift::Bool { get }
+  @_Concurrency::MainActor func pay(order: CoreShell::ShellPayOrder) async -> CoreShell::ShellPayResult
+}
+@_Concurrency::MainActor public enum ShellPay {
+  @_Concurrency::MainActor public static func register(_ provider: any CoreShell::ShellPayProvider, in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func isChannelAvailable(_ channel: CoreShell::ShellPayChannel, in services: CoreShell::ShellServices = .shared) -> Swift::Bool
+  @_Concurrency::MainActor public static func pay(_ order: CoreShell::ShellPayOrder, in services: CoreShell::ShellServices = .shared) async -> CoreShell::ShellPayResult
+}
+public enum ShellPermissionKind : Swift::String, Swift::CaseIterable, Swift::Hashable, Swift::Sendable {
+  case notifications
+  case camera
+  case microphone
+  case photoLibrary
+  case photoLibraryAddOnly
+  case locationWhenInUse
+  case locationAlways
+  case contacts
+  case calendar
+  case calendarWriteOnly
+  case reminders
+  case speechRecognition
+  case mediaLibrary
+  case motion
+  case siri
+  case focusStatus
+  case tracking
+  case bluetooth
+  case localNetwork
+  case biometrics
+  public var displayName: Swift::String {
+    get
+  }
+  public var systemImageName: Swift::String {
+    get
+  }
+  public var requiredInfoPlistKey: Swift::String? {
+    get
+  }
+  public func hasInfoPlistUsageDescription(in bundle: Foundation::Bundle = .main) -> Swift::Bool
+  public init?(rawValue: Swift::String)
+  public typealias AllCases = [CoreShell::ShellPermissionKind]
+  public typealias RawValue = Swift::String
+  nonisolated public static var allCases: [CoreShell::ShellPermissionKind] {
+    get
+  }
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public enum ShellPermissionStatus : Swift::String, Swift::Equatable, Swift::Hashable, Swift::Sendable {
+  case notDetermined
+  case authorized
+  case limited
+  case denied
+  case restricted
+  case unavailable
+  public var isGranted: Swift::Bool {
+    get
+  }
+  public var canRequestDirectly: Swift::Bool {
+    get
+  }
+  public var needsSettingsRedirect: Swift::Bool {
+    get
+  }
+  public var displayName: Swift::String {
+    get
+  }
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public enum ShellLocationAccuracy : Swift::String, Swift::Equatable, Swift::Sendable {
+  case full
+  case reduced
+  case unknown
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public struct ShellNotificationDetails : Swift::Equatable, Swift::Sendable {
+  public let status: CoreShell::ShellPermissionStatus
+  public let isProvisional: Swift::Bool
+  public let alertEnabled: Swift::Bool
+  public let soundEnabled: Swift::Bool
+  public let badgeEnabled: Swift::Bool
+  public static func == (a: CoreShell::ShellNotificationDetails, b: CoreShell::ShellNotificationDetails) -> Swift::Bool
+}
+public struct ShellPermissionPromptCopy : Swift::Equatable, Swift::Sendable {
+  public var title: Swift::String
+  public var message: Swift::String
+  public var confirmTitle: Swift::String
+  public var cancelTitle: Swift::String
+  public init(title: Swift::String, message: Swift::String, confirmTitle: Swift::String, cancelTitle: Swift::String)
+  public static func == (a: CoreShell::ShellPermissionPromptCopy, b: CoreShell::ShellPermissionPromptCopy) -> Swift::Bool
+}
+public struct ShellPermissionPromptConfig : Swift::Equatable, Swift::Sendable {
+  public var rationale: CoreShell::ShellPermissionPromptCopy?
+  public var deniedGuide: CoreShell::ShellPermissionPromptCopy?
+  public init(rationale: CoreShell::ShellPermissionPromptCopy? = nil, deniedGuide: CoreShell::ShellPermissionPromptCopy? = nil)
+  public static func == (a: CoreShell::ShellPermissionPromptConfig, b: CoreShell::ShellPermissionPromptConfig) -> Swift::Bool
+}
+public protocol ShellCustomPermissionHandler : Swift::Sendable {
+  var identifier: Swift::String { get }
+  var displayName: Swift::String { get }
+  func currentStatus() async -> CoreShell::ShellPermissionStatus
+  func requestPermission() async -> CoreShell::ShellPermissionStatus
+}
+@_Concurrency::MainActor public protocol ShellPermissionPresenter : AnyObject {
+  @_Concurrency::MainActor func presentRationale(for kind: CoreShell::ShellPermissionKind, copy: CoreShell::ShellPermissionPromptCopy, from presenter: UIKit::UIViewController) async -> Swift::Bool
+  @_Concurrency::MainActor func presentDeniedGuide(for kind: CoreShell::ShellPermissionKind, copy: CoreShell::ShellPermissionPromptCopy, from presenter: UIKit::UIViewController) async -> Swift::Bool
+}
+@_Concurrency::MainActor final public class DefaultShellPermissionPresenter : CoreShell::ShellPermissionPresenter {
+  @_Concurrency::MainActor public init()
+  @_Concurrency::MainActor final public func presentRationale(for kind: CoreShell::ShellPermissionKind, copy: CoreShell::ShellPermissionPromptCopy, from presenter: UIKit::UIViewController) async -> Swift::Bool
+  @_Concurrency::MainActor final public func presentDeniedGuide(for kind: CoreShell::ShellPermissionKind, copy: CoreShell::ShellPermissionPromptCopy, from presenter: UIKit::UIViewController) async -> Swift::Bool
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellPermissionObservation {
+  @_Concurrency::MainActor final public func cancel()
+  @objc deinit
+}
+public enum ShellPermission {
+  @_Concurrency::MainActor public static var presenter: any CoreShell::ShellPermissionPresenter
+  @_Concurrency::MainActor public static var promptConfigProvider: (@_Concurrency::MainActor @Sendable (CoreShell::ShellPermissionKind) -> CoreShell::ShellPermissionPromptConfig?)?
+  @_Concurrency::MainActor public static var localNetworkBonjourServiceType: Swift::String
+  @_Concurrency::MainActor public static func registerCustomHandler(_ handler: any CoreShell::ShellCustomPermissionHandler)
+  @_Concurrency::MainActor public static func unregisterCustomHandler(identifier: Swift::String)
+  @_Concurrency::MainActor public static func customStatus(identifier: Swift::String) async -> CoreShell::ShellPermissionStatus
+  @discardableResult
+  @_Concurrency::MainActor public static func requestCustom(identifier: Swift::String) async -> CoreShell::ShellPermissionStatus
+  @_Concurrency::MainActor public static func resolvedRationaleCopy(for kind: CoreShell::ShellPermissionKind, title: Swift::String? = nil, message: Swift::String? = nil) -> CoreShell::ShellPermissionPromptCopy?
+  @_Concurrency::MainActor public static func resolvedDeniedCopy(for kind: CoreShell::ShellPermissionKind, message: Swift::String? = nil) -> CoreShell::ShellPermissionPromptCopy
+  public static func status(for kind: CoreShell::ShellPermissionKind) async -> CoreShell::ShellPermissionStatus
+  @_Concurrency::MainActor public static func locationAccuracyStatus() -> CoreShell::ShellLocationAccuracy
+  @discardableResult
+  @_Concurrency::MainActor public static func requestTemporaryFullAccuracyLocation(purposeKey: Swift::String) async -> CoreShell::ShellLocationAccuracy
+  public static func notificationDetails() async -> CoreShell::ShellNotificationDetails
+  @discardableResult
+  public static func requestNotifications(options: UserNotifications::UNAuthorizationOptions) async -> CoreShell::ShellPermissionStatus
+  @_Concurrency::MainActor public static func presentLimitedLibraryPicker(from viewController: UIKit::UIViewController? = nil)
+  @discardableResult
+  public static func requestLocalNetwork(bonjourType: Swift::String? = nil, timeoutSeconds: Foundation::TimeInterval = 3.0) async -> CoreShell::ShellPermissionStatus
+  @discardableResult
+  public static func request(_ kind: CoreShell::ShellPermissionKind) async -> CoreShell::ShellPermissionStatus
+  public static func statuses(for kinds: [CoreShell::ShellPermissionKind]) async -> [CoreShell::ShellPermissionKind : CoreShell::ShellPermissionStatus]
+  @discardableResult
+  public static func requestAll(_ kinds: [CoreShell::ShellPermissionKind]) async -> [CoreShell::ShellPermissionKind : CoreShell::ShellPermissionStatus]
+  @_Concurrency::MainActor public static func observeStatusChanges(for kinds: [CoreShell::ShellPermissionKind], onChange: @escaping @_Concurrency::MainActor @Sendable (_ kind: CoreShell::ShellPermissionKind, _ old: CoreShell::ShellPermissionStatus, _ new: CoreShell::ShellPermissionStatus) -> Swift::Void) -> CoreShell::ShellPermissionObservation
+  @_Concurrency::MainActor public static func openAppSettingsAndRecheck(for kind: CoreShell::ShellPermissionKind) async -> CoreShell::ShellPermissionStatus
+  @discardableResult
+  @_Concurrency::MainActor public static func ensure(_ kind: CoreShell::ShellPermissionKind, rationaleTitle: Swift::String? = nil, rationaleMessage: Swift::String? = nil, deniedMessage: Swift::String? = nil, autoPromptSettings: Swift::Bool = true, from hostController: UIKit::UIViewController? = nil) async -> CoreShell::ShellPermissionStatus
+  @_Concurrency::MainActor public static func openAppSettings()
+}
+public struct ShellPermissionCenterItem : Swift::Sendable {
+  public let kind: CoreShell::ShellPermissionKind
+  public let purposeDescription: Swift::String
+  public init(kind: CoreShell::ShellPermissionKind, purposeDescription: Swift::String)
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellPermissionCenterViewController : UIKit::UIViewController {
+  @_Concurrency::MainActor public init(title: Swift::String = "系统权限管理", items: [CoreShell::ShellPermissionCenterItem])
+  @_Concurrency::MainActor @objc override final public func viewDidLoad()
+  @_Concurrency::MainActor @objc override final public func viewWillAppear(_ animated: Swift::Bool)
+  @_Concurrency::MainActor final public func refreshStatuses()
+  @objc deinit
+}
+public struct ShellLogUploadResult : Swift::Equatable, Swift::Sendable {
+  public let uploadedFileName: Swift::String
+  public let byteSize: Swift::Int64
+  public let statusCode: Swift::Int
+  public let responseBody: Swift::String?
+  public let uploadedAt: Foundation::Date
+  public init(uploadedFileName: Swift::String, byteSize: Swift::Int64, statusCode: Swift::Int, responseBody: Swift::String? = nil, uploadedAt: Foundation::Date = Date())
+  public static func == (a: CoreShell::ShellLogUploadResult, b: CoreShell::ShellLogUploadResult) -> Swift::Bool
+}
+public actor ShellPersistentLogStore {
+  public static let shared: CoreShell::ShellPersistentLogStore
+  nonisolated final public let directoryURL: Foundation::URL
+  public init(directoryName: Swift::String = ShellConstants.Storage.defaultLogDirectory, baseDirectory: Foundation::URL? = nil)
+  public func isExcludedFromBackup() -> Swift::Bool
+  public func append(level: CoreShell::ShellLogLevel, category: Swift::String, message: Swift::String, isSensitive: Swift::Bool = false, timestamp: Foundation::Date = Date())
+  public func logFiles() -> [Foundation::URL]
+  public func totalStorageBytes() -> Swift::Int64
+  public func readLog(at fileURL: Foundation::URL) -> Swift::String
+  public func readAllLogs(maxBytes: Swift::Int? = nil) -> Swift::String
+  public func exportCombinedLogFile(fileNamePrefix: Swift::String = "coreshell-logs") throws -> Foundation::URL
+  public func clearAllLogs()
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public actor ShellLogUploader {
+  public static let shared: CoreShell::ShellLogUploader
+  public init(store: CoreShell::ShellPersistentLogStore = .shared, session: Foundation::URLSession = .shared)
+  public func configure(endpointURL: Foundation::URL, headers: [Swift::String : Swift::String] = [:])
+  public func configuredEndpointURL() -> Foundation::URL?
+  public func uploadAllLogs(to endpointURL: Foundation::URL? = nil, headers: [Swift::String : Swift::String] = [:], extraMetadata: [Swift::String : Swift::String] = [:]) async throws -> CoreShell::ShellLogUploadResult
+  public func upload(fileURL: Foundation::URL, to endpointURL: Foundation::URL? = nil, headers: [Swift::String : Swift::String] = [:], extraMetadata: [Swift::String : Swift::String] = [:]) async throws -> CoreShell::ShellLogUploadResult
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public struct ShellPingResult : Swift::Equatable, Swift::Sendable {
+  public let isReachable: Swift::Bool
+  public let statusCode: Swift::Int?
+  public let latencyMs: Swift::Double?
+  public let errorMessage: Swift::String?
+  public let timestamp: Foundation::Date
+  public init(isReachable: Swift::Bool, statusCode: Swift::Int? = nil, latencyMs: Swift::Double? = nil, errorMessage: Swift::String? = nil, timestamp: Foundation::Date = Date())
+  public static func == (a: CoreShell::ShellPingResult, b: CoreShell::ShellPingResult) -> Swift::Bool
+}
+public protocol ShellPingService : Swift::Sendable {
+  func pingOnce(url: Foundation::URL, method: CoreShell::ShellHTTPMethod, timeout: Foundation::TimeInterval) async -> CoreShell::ShellPingResult
+}
+extension CoreShell::ShellPingService {
+  public func pingOnce(url: Foundation::URL, method: CoreShell::ShellHTTPMethod = .head, timeout: Foundation::TimeInterval = 4.0) async -> CoreShell::ShellPingResult
+}
+final public class ShellHTTPPingService : CoreShell::ShellPingService, @unchecked Swift::Sendable {
+  public init(session: Foundation::URLSession? = nil)
+  @objc deinit
+  @discardableResult
+  final public func onReachabilityChange(_ handler: @escaping @_Concurrency::MainActor @Sendable (_ isReachable: Swift::Bool, _ latestResult: CoreShell::ShellPingResult) -> Swift::Void) -> Self
+  @discardableResult
+  final public func onSampleResult(_ handler: @escaping @_Concurrency::MainActor @Sendable (CoreShell::ShellPingResult) -> Swift::Void) -> Self
+  final public func pingOnce(url: Foundation::URL, method: CoreShell::ShellHTTPMethod = .head, timeout: Foundation::TimeInterval = 4.0) async -> CoreShell::ShellPingResult
+  final public func startMonitoring(url: Foundation::URL, method: CoreShell::ShellHTTPMethod = .head, interval: Foundation::TimeInterval = 10.0, timeout: Foundation::TimeInterval = 4.0, immediateFirstPing: Swift::Bool = true)
+  final public func stopMonitoring()
+}
+@_Concurrency::MainActor final public class ShellPingMonitor {
+  @_Concurrency::MainActor final public let url: Foundation::URL
+  @_Concurrency::MainActor final public let method: CoreShell::ShellHTTPMethod
+  @_Concurrency::MainActor final public let interval: Foundation::TimeInterval
+  @_Concurrency::MainActor final public let timeout: Foundation::TimeInterval
+  @_Concurrency::MainActor final public var lastResult: CoreShell::ShellPingResult? {
+    get
+  }
+  @_Concurrency::MainActor final public var onResult: (@_Concurrency::MainActor @Sendable (CoreShell::ShellPingResult) -> Swift::Void)?
+  @_Concurrency::MainActor final public var onReachabilityChange: (@_Concurrency::MainActor @Sendable (Swift::Bool, CoreShell::ShellPingResult) -> Swift::Void)?
+  @_Concurrency::MainActor public init(url: Foundation::URL, method: CoreShell::ShellHTTPMethod = .head, interval: Foundation::TimeInterval = 15.0, timeout: Foundation::TimeInterval = 4.0, service: any CoreShell::ShellPingService = ShellHTTPPingService())
+  @objc deinit
+  @_Concurrency::MainActor final public func start()
+  @_Concurrency::MainActor final public func stop()
+}
+@_Concurrency::MainActor final public class ShellDebouncer {
+  @_Concurrency::MainActor public init(delay: Foundation::TimeInterval = 0.3)
+  @objc deinit
+  @_Concurrency::MainActor final public func schedule(_ action: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void)
+  @_Concurrency::MainActor final public func cancel()
+}
+@_Concurrency::MainActor final public class ShellThrottler {
+  @_Concurrency::MainActor public init(interval: Foundation::TimeInterval = 0.5)
+  @discardableResult
+  @_Concurrency::MainActor final public func run(_ action: @_Concurrency::MainActor @Sendable () -> Swift::Void) -> Swift::Bool
+  @_Concurrency::MainActor final public func reset()
+  @objc deinit
+}
+public enum ShellNetworkInterface : Swift::String, Swift::Equatable, Swift::Sendable {
+  case wifi
+  case cellular
+  case wired
+  case other
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public enum ShellNetworkStatus : Swift::Equatable, Swift::Sendable {
+  case satisfied(interface: CoreShell::ShellNetworkInterface)
+  case unsatisfied
+  case requiresConnection
+  public var isReachable: Swift::Bool {
+    get
+  }
+  public static func == (a: CoreShell::ShellNetworkStatus, b: CoreShell::ShellNetworkStatus) -> Swift::Bool
+}
+final public class ShellReachability : @unchecked Swift::Sendable {
+  public init()
+  @objc deinit
+  final public var currentStatus: CoreShell::ShellNetworkStatus {
+    get
+  }
+  final public var isReachable: Swift::Bool {
+    get
+  }
+  final public func start()
+  final public func stop()
+  final public func statusStream() -> _Concurrency::AsyncStream<CoreShell::ShellNetworkStatus>
+}
+public struct ShellRetryPolicy : Swift::Equatable, Swift::Sendable {
+  public let maxRetries: Swift::Int
+  public let baseDelay: Foundation::TimeInterval
+  public let maxDelay: Foundation::TimeInterval
+  public let retryableStatusCodes: Swift::Set<Swift::Int>
+  public init(maxRetries: Swift::Int = 2, baseDelay: Foundation::TimeInterval = 0.5, maxDelay: Foundation::TimeInterval = 8.0, retryableStatusCodes: Swift::Set<Swift::Int> = [408, 429, 500, 502, 503, 504])
+  public static let none: CoreShell::ShellRetryPolicy
+  public static let standard: CoreShell::ShellRetryPolicy
+  public func delay(forAttempt attempt: Swift::Int) -> Foundation::TimeInterval
+  public func shouldRetry(error: CoreShell::ShellError, attempt: Swift::Int) -> Swift::Bool
+  public static func == (a: CoreShell::ShellRetryPolicy, b: CoreShell::ShellRetryPolicy) -> Swift::Bool
+}
+public enum ShellRetryExecutor {
+  public static func run<T>(policy: CoreShell::ShellRetryPolicy = .standard, clock: any CoreShell::ShellClock = SystemShellClock(), operation: @Sendable () async throws -> T) async throws -> T where T : Swift::Sendable
+}
+public struct ShellHMACSigningInterceptor : CoreShell::ShellRequestInterceptor {
+  public init(secretKey: Swift::String, timestampProvider: @escaping @Sendable () -> Swift::Int = { Int(Date().timeIntervalSince1970) }, nonceProvider: @escaping @Sendable () -> Swift::String = { UUID().uuidString })
+  public func adapt(_ request: Foundation::URLRequest, for endpoint: any CoreShell::ShellEndpoint) async throws -> Foundation::URLRequest
+}
+public enum ShellBadgeTone : Swift::Sendable {
+  case brand
+  case success
+  case warning
+  case error
+  case neutral
+  public static func == (a: CoreShell::ShellBadgeTone, b: CoreShell::ShellBadgeTone) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellBadge : UIKit::UIView {
+  @_Concurrency::MainActor public init(text: Swift::String = "", tone: CoreShell::ShellBadgeTone = .brand)
+  @_Concurrency::MainActor final public func setText(_ text: Swift::String)
+  @_Concurrency::MainActor final public func setCount(_ count: Swift::Int, maxDisplay: Swift::Int = 99)
+  @_Concurrency::MainActor final public func setTone(_ tone: CoreShell::ShellBadgeTone)
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellAvatarView : UIKit::UIView {
+  @_Concurrency::MainActor public init(diameter: CoreFoundation::CGFloat = 44)
+  @_Concurrency::MainActor final public func configure(url: Foundation::URL?, displayName: Swift::String)
+  @_Concurrency::MainActor public static func extractInitials(from name: Swift::String) -> Swift::String
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellSkeletonView : UIKit::UIView {
+  @_Concurrency::MainActor public init(cornerRadius: CoreFoundation::CGFloat = ShellMetrics.radiusSm)
+  @_Concurrency::MainActor @objc override final public func layoutSubviews()
+  @_Concurrency::MainActor final public func startAnimating()
+  @_Concurrency::MainActor final public func stopAnimating()
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellEmptyStateView : UIKit::UIView {
+  @_Concurrency::MainActor public init(symbolName: Swift::String = "tray", title: Swift::String, subtitle: Swift::String? = nil, actionTitle: Swift::String? = nil, onAction: (@_Concurrency::MainActor @Sendable () -> Swift::Void)? = nil)
+  @objc deinit
+}
+public protocol ShellRoute : Swift::Sendable {
+  static var pathPattern: Swift::String { get }
+  var path: Swift::String { get }
+  var queryParameters: [Swift::String : Swift::String] { get }
+}
+extension CoreShell::ShellRoute {
+  public var path: Swift::String {
+    get
+  }
+  public var queryParameters: [Swift::String : Swift::String] {
+    get
+  }
+}
+@_Concurrency::MainActor @preconcurrency public protocol ShellRoutable : UIKit::UIViewController {
+  @_Concurrency::MainActor @preconcurrency static var routePath: Swift::String { get }
+  @_Concurrency::MainActor static func makeFromRoute(_ request: CoreShell::ShellRouteRequest) -> UIKit::UIViewController?
+}
+extension CoreShell::ShellRoutable {
+  @_Concurrency::MainActor public static func makeFromRoute(_ request: CoreShell::ShellRouteRequest) -> UIKit::UIViewController?
+}
+public enum ShellRoutePresentationStyle : Swift::Sendable, Swift::Equatable {
+  case push
+  case present
+  case sheet
+  case replace
+  case popToRoot
+  public static func == (a: CoreShell::ShellRoutePresentationStyle, b: CoreShell::ShellRoutePresentationStyle) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellRouteRequest : Swift::Sendable, Swift::Equatable {
+  public let path: Swift::String
+  public let pathParameters: [Swift::String : Swift::String]
+  public let queryParameters: [Swift::String : Swift::String]
+  public let style: CoreShell::ShellRoutePresentationStyle
+  public init(path: Swift::String, pathParameters: [Swift::String : Swift::String] = [:], queryParameters: [Swift::String : Swift::String] = [:], style: CoreShell::ShellRoutePresentationStyle = .push)
+  public static func == (a: CoreShell::ShellRouteRequest, b: CoreShell::ShellRouteRequest) -> Swift::Bool
+}
+public enum ShellRouteDecision : Swift::Sendable {
+  case proceed(CoreShell::ShellRouteRequest)
+  case redirect(CoreShell::ShellRouteRequest, resumeOriginalOnSuccess: Swift::Bool)
+  case reject(reason: Swift::String)
+}
+public protocol ShellRouteInterceptor : Swift::Sendable {
+  var priority: Swift::Int { get }
+  @_Concurrency::MainActor func intercept(_ request: CoreShell::ShellRouteRequest) -> CoreShell::ShellRouteDecision
+}
+public protocol ShellRouterProtocol : Swift::Sendable {
+  @_Concurrency::MainActor func register(pattern: Swift::String, builder: @escaping @_Concurrency::MainActor @Sendable (CoreShell::ShellRouteRequest) -> UIKit::UIViewController?)
+  @_Concurrency::MainActor func addInterceptor(_ interceptor: any CoreShell::ShellRouteInterceptor)
+  @_Concurrency::MainActor func setFallbackHandler(_ handler: @escaping @_Concurrency::MainActor @Sendable (CoreShell::ShellRouteRequest) -> Swift::Void)
+  @discardableResult
+  @_Concurrency::MainActor func open(_ route: any CoreShell::ShellRoute, style: CoreShell::ShellRoutePresentationStyle) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor func open(path: Swift::String, params: [Swift::String : Swift::String], style: CoreShell::ShellRoutePresentationStyle) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor func open(url: Foundation::URL, style: CoreShell::ShellRoutePresentationStyle) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor func open(url: Foundation::URL, style: CoreShell::ShellRoutePresentationStyle, in window: UIKit::UIWindow) -> Swift::Bool
+  @_Concurrency::MainActor func resumePendingRouteIfNeeded(in window: UIKit::UIWindow)
+  @_Concurrency::MainActor func resumePendingRouteIfNeeded()
+}
+extension CoreShell::ShellRouterProtocol {
+  @discardableResult
+  @_Concurrency::MainActor public func open(url: Foundation::URL, style: CoreShell::ShellRoutePresentationStyle, in window: UIKit::UIWindow) -> Swift::Bool
+  @_Concurrency::MainActor public func resumePendingRouteIfNeeded(in window: UIKit::UIWindow)
+  @discardableResult
+  @_Concurrency::MainActor public func open(_ route: any CoreShell::ShellRoute, style: CoreShell::ShellRoutePresentationStyle = .push) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor public func open(path: Swift::String, params: [Swift::String : Swift::String] = [:], style: CoreShell::ShellRoutePresentationStyle = .push) -> Swift::Bool
+}
+final public class DefaultShellRouter : CoreShell::ShellRouterProtocol, @unchecked Swift::Sendable {
+  public init(presenter: (@_Concurrency::MainActor @Sendable (UIKit::UIViewController, CoreShell::ShellRoutePresentationStyle) -> Swift::Void)? = nil)
+  @_Concurrency::MainActor final public func register(pattern: Swift::String, builder: @escaping @_Concurrency::MainActor @Sendable (CoreShell::ShellRouteRequest) -> UIKit::UIViewController?)
+  @_Concurrency::MainActor final public func addInterceptor(_ interceptor: any CoreShell::ShellRouteInterceptor)
+  @_Concurrency::MainActor final public func setFallbackHandler(_ handler: @escaping @_Concurrency::MainActor @Sendable (CoreShell::ShellRouteRequest) -> Swift::Void)
+  @discardableResult
+  @_Concurrency::MainActor final public func open(_ route: any CoreShell::ShellRoute, style: CoreShell::ShellRoutePresentationStyle = .push) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor final public func open(url: Foundation::URL, style: CoreShell::ShellRoutePresentationStyle = .push) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor final public func open(url: Foundation::URL, style: CoreShell::ShellRoutePresentationStyle, in window: UIKit::UIWindow) -> Swift::Bool
+  public static let maxRedirectDepth: Swift::Int
+  @discardableResult
+  @_Concurrency::MainActor final public func open(path: Swift::String, params: [Swift::String : Swift::String] = [:], style: CoreShell::ShellRoutePresentationStyle = .push) -> Swift::Bool
+  @_Concurrency::MainActor final public func resumePendingRouteIfNeeded()
+  @_Concurrency::MainActor final public func resumePendingRouteIfNeeded(in window: UIKit::UIWindow)
+  @objc deinit
+}
+public enum ShellScope : Swift::String, Swift::CaseIterable, Swift::Sendable {
+  case app
+  case session
+  case scene
+  case page
+  public init?(rawValue: Swift::String)
+  public typealias AllCases = [CoreShell::ShellScope]
+  public typealias RawValue = Swift::String
+  nonisolated public static var allCases: [CoreShell::ShellScope] {
+    get
+  }
+  public var rawValue: Swift::String {
+    get
+  }
+}
+@_Concurrency::MainActor final public class ShellSceneContext {
+  @_Concurrency::MainActor weak final public var window: UIKit::UIWindow?
+  @_Concurrency::MainActor weak final public var rootNavigationController: UIKit::UINavigationController?
+  @_Concurrency::MainActor final public let hud: any CoreShell::ShellHUDProtocol
+  @_Concurrency::MainActor public init(window: UIKit::UIWindow? = nil, rootNavigationController: UIKit::UINavigationController? = nil, hud: any CoreShell::ShellHUDProtocol = DefaultShellHUD())
+  @objc deinit
+}
+final public class ShellRuntime : @unchecked Swift::Sendable {
+  public init(config: CoreShell::ShellConfig? = nil, container: CoreShell::ShellContainer = ShellContainer(), logger: CoreShell::DefaultShellLogger = DefaultShellLogger(), clock: any CoreShell::ShellClock = SystemShellClock(), cacheDirectoryURL: Foundation::URL? = nil, kvStorage: any CoreShell::ShellKVStorage = UserDefaultsKVStorage(), keychain: any CoreShell::ShellKeychainStorage = SystemKeychainStorage(), cache: CoreShell::ShellDiskCache? = nil, session: CoreShell::ShellSession = .shared, router: any CoreShell::ShellRouterProtocol = DefaultShellRouter(), hud: any CoreShell::ShellHUDProtocol = DefaultShellHUD(), events: CoreShell::ShellEventBus = ShellEventBus(), reachability: CoreShell::ShellReachability = ShellReachability(), network: (any CoreShell::ShellNetworkClient)? = nil, images: CoreShell::ShellImagePipeline? = nil, transfers: (any CoreShell::ShellTransferService)? = nil, services: CoreShell::ShellServices? = nil)
+  final public var config: CoreShell::ShellConfig? {
+    get
+  }
+  final public var container: CoreShell::ShellContainer {
+    get
+  }
+  final public var log: CoreShell::DefaultShellLogger {
+    get
+  }
+  final public var clock: any CoreShell::ShellClock {
+    get
+  }
+  final public var cacheDirectoryURL: Foundation::URL {
+    get
+  }
+  final public var kvStorage: any CoreShell::ShellKVStorage {
+    get
+  }
+  final public var keychain: any CoreShell::ShellKeychainStorage {
+    get
+  }
+  final public var cache: CoreShell::ShellDiskCache {
+    get
+  }
+  final public var session: CoreShell::ShellSession {
+    get
+  }
+  final public var router: any CoreShell::ShellRouterProtocol {
+    get
+  }
+  final public var hud: any CoreShell::ShellHUDProtocol {
+    get
+  }
+  final public var events: CoreShell::ShellEventBus {
+    get
+  }
+  final public var reachability: CoreShell::ShellReachability {
+    get
+  }
+  final public var network: any CoreShell::ShellNetworkClient {
+    get
+  }
+  final public var images: CoreShell::ShellImagePipeline {
+    get
+  }
+  final public var transfers: any CoreShell::ShellTransferService {
+    get
+  }
+  final public var services: CoreShell::ShellServices {
+    get
+  }
+  final public var launchScheduler: CoreShell::ShellLaunchScheduler {
+    get
+  }
+  @_Concurrency::MainActor final public func bootstrap(with config: CoreShell::ShellConfig)
+  final public func override(network: (any CoreShell::ShellNetworkClient)? = nil, router: (any CoreShell::ShellRouterProtocol)? = nil, hud: (any CoreShell::ShellHUDProtocol)? = nil, kvStorage: (any CoreShell::ShellKVStorage)? = nil, keychain: (any CoreShell::ShellKeychainStorage)? = nil, cache: CoreShell::ShellDiskCache? = nil, clock: (any CoreShell::ShellClock)? = nil, session: CoreShell::ShellSession? = nil, images: CoreShell::ShellImagePipeline? = nil, transfers: (any CoreShell::ShellTransferService)? = nil, services: CoreShell::ShellServices? = nil)
+  final public func resetOverrides()
+  @objc deinit
+}
+@_Concurrency::MainActor final public class ShellScreenBrightness {
+  @_Concurrency::MainActor public init()
+  @_Concurrency::MainActor final public var currentBrightness: CoreFoundation::CGFloat {
+    get
+  }
+  @_Concurrency::MainActor final public func setBrightness(_ value: CoreFoundation::CGFloat)
+  @_Concurrency::MainActor final public func restoreSystemBrightness()
+  @objc deinit
+}
+public struct ShellListSection<SectionID, Item> : Swift::Sendable where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Sendable {
+  public let id: SectionID
+  public let title: Swift::String?
+  public let subtitle: Swift::String?
+  public var items: [Item]
+  public init(id: SectionID, title: Swift::String? = nil, subtitle: Swift::String? = nil, items: [Item])
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellSupplementaryView<Content> : UIKit::UICollectionReusableView where Content : UIKit::UIView {
+  @_Concurrency::MainActor final public let content: Content
+  @_Concurrency::MainActor @objc override dynamic public init(frame: CoreFoundation::CGRect)
+  @objc deinit
+}
+public typealias ShellPlainList<SectionID, Item, CellContent> = CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, UIKit::UIView, UIKit::UIView> where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Sendable, CellContent : UIKit::UIView
+public typealias ShellHeaderList<SectionID, Item, CellContent, HeaderContent> = CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, UIKit::UIView> where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Sendable, CellContent : UIKit::UIView, HeaderContent : UIKit::UIView
+public typealias ShellSectionedList<SectionID, Item, CellContent, HeaderContent, FooterContent> = CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent> where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Sendable, CellContent : UIKit::UIView, HeaderContent : UIKit::UIView, FooterContent : UIKit::UIView
+public typealias ShellHeaderCollectionList<SectionID, Item, CellContent, HeaderContent> = CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, UIKit::UIView> where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Sendable, CellContent : UIKit::UIView, HeaderContent : UIKit::UIView
+public typealias ShellGroupedCollectionList<SectionID, Item, CellContent> = CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, UIKit::UIView, UIKit::UIView> where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Sendable, CellContent : UIKit::UIView
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent> : UIKit::UIView, UIKit::UICollectionViewDataSource, UIKit::UICollectionViewDelegate where SectionID : Swift::Hashable, SectionID : Swift::Sendable, Item : Swift::Sendable, CellContent : UIKit::UIView, HeaderContent : UIKit::UIView, FooterContent : UIKit::UIView {
+  public typealias SectionModel = CoreShell::ShellListSection<SectionID, Item>
+  public typealias ConfigureCell = @_Concurrency::MainActor @Sendable (_ view: CellContent, _ item: Item, _ indexPath: Foundation::IndexPath) -> Swift::Void
+  public typealias ConfigureHeader = @_Concurrency::MainActor @Sendable (_ view: HeaderContent, _ section: CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionModel, _ sectionIndex: Swift::Int) -> Swift::Void
+  public typealias ConfigureFooter = @_Concurrency::MainActor @Sendable (_ view: FooterContent, _ section: CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionModel, _ sectionIndex: Swift::Int) -> Swift::Void
+  public typealias SelectItem = @_Concurrency::MainActor @Sendable (_ item: Item, _ indexPath: Foundation::IndexPath) -> Swift::Void
+  public typealias RefreshAction = @_Concurrency::MainActor @Sendable () -> Swift::Void
+  public typealias LoadMoreAction = @_Concurrency::MainActor @Sendable () -> Swift::Void
+  public typealias GenerationLoadMoreAction = @_Concurrency::MainActor @Sendable (_ generation: Swift::UInt64) -> Swift::Void
+  @_Concurrency::MainActor final public var view: UIKit::UIView {
+    get
+  }
+  @_Concurrency::MainActor final public let collectionView: UIKit::UICollectionView
+  @_Concurrency::MainActor final public var currentSections: [CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionModel] {
+    get
+  }
+  @_Concurrency::MainActor final public var currentState: CoreShell::ShellListState {
+    get
+  }
+  @_Concurrency::MainActor final public var currentStatus: CoreShell::ShellListStatus {
+    get
+  }
+  @_Concurrency::MainActor final public var isLoadingMorePage: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public var hasMore: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public var currentGeneration: Swift::UInt64 {
+    get
+  }
+  @_Concurrency::MainActor final public let statusView: CoreShell::ShellDefaultStatusView
+  @_Concurrency::MainActor public static func makeSectionedLayout(hasHeader: Swift::Bool = false, hasFooter: Swift::Bool = false, pinHeader: Swift::Bool = false, estimatedItemHeight: CoreFoundation::CGFloat = 56, estimatedHeaderHeight: CoreFoundation::CGFloat = 36, estimatedFooterHeight: CoreFoundation::CGFloat = 28, spacing: CoreFoundation::CGFloat = ShellMetrics.sm, insets: UIKit::NSDirectionalEdgeInsets = NSDirectionalEdgeInsets(
+            top: ShellMetrics.sm,
+            leading: ShellMetrics.lg,
+            bottom: ShellMetrics.md,
+            trailing: ShellMetrics.lg
+        )) -> UIKit::UICollectionViewCompositionalLayout
+  @_Concurrency::MainActor public init(layout: UIKit::UICollectionViewLayout? = nil, prefetchOffsetFromEnd: Swift::Int = 3, configureCell: @escaping CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureCell, configureHeader: CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureHeader? = nil, configureFooter: CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureFooter? = nil)
+  @discardableResult
+  @_Concurrency::MainActor final public func onSelect(_ handler: @escaping CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SelectItem) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePullToRefresh(_ handler: @escaping CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::RefreshAction) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePagination(_ handler: @escaping CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::LoadMoreAction) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func enablePaginationWithGeneration(_ handler: @escaping CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::GenerationLoadMoreAction) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onStatusAction(_ handler: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void) -> Self
+  @_Concurrency::MainActor final public func setStatus(_ newStatus: CoreShell::ShellListStatus)
+  @_Concurrency::MainActor final public func setState(_ newState: CoreShell::ShellListState)
+  @_Concurrency::MainActor final public func reload(sections newSections: [CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionModel], hasMore: Swift::Bool = true)
+  @discardableResult
+  @_Concurrency::MainActor final public func appendItems(_ newItems: [Item], toSectionAt sectionIndex: Swift::Int, hasMore: Swift::Bool, generation: Swift::UInt64? = nil) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor final public func appendSections(_ newSections: [CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::SectionModel], hasMore: Swift::Bool, generation: Swift::UInt64? = nil) -> Swift::Bool
+  @_Concurrency::MainActor @preconcurrency @objc final public func numberOfSections(in collectionView: UIKit::UICollectionView) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, numberOfItemsInSection section: Swift::Int) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, cellForItemAt indexPath: Foundation::IndexPath) -> UIKit::UICollectionViewCell
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, viewForSupplementaryElementOfKind kind: Swift::String, at indexPath: Foundation::IndexPath) -> UIKit::UICollectionReusableView
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, didSelectItemAt indexPath: Foundation::IndexPath)
+  @_Concurrency::MainActor @preconcurrency @objc final public func collectionView(_ collectionView: UIKit::UICollectionView, willDisplay cell: UIKit::UICollectionViewCell, forItemAt indexPath: Foundation::IndexPath)
+  @objc deinit
+}
+extension CoreShell::ShellSectionedCollectionList where HeaderContent == UIKit::UIView, FooterContent == UIKit::UIView {
+  @_Concurrency::MainActor convenience public init(layout: UIKit::UICollectionViewLayout? = nil, prefetchOffsetFromEnd: Swift::Int = 3, configureCell: @escaping CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureCell)
+}
+extension CoreShell::ShellSectionedCollectionList where FooterContent == UIKit::UIView {
+  @_Concurrency::MainActor convenience public init(layout: UIKit::UICollectionViewLayout? = nil, prefetchOffsetFromEnd: Swift::Int = 3, configureCell: @escaping CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureCell, configureHeader: @escaping CoreShell::ShellSectionedCollectionList<SectionID, Item, CellContent, HeaderContent, FooterContent>.CoreShell::ConfigureHeader)
+}
+extension UIKit::UICollectionViewLayout {
+  @_Concurrency::MainActor public static func shellInsetGroupedLayout(estimatedRowHeight: CoreFoundation::CGFloat = 52, estimatedHeaderHeight: CoreFoundation::CGFloat = 34, hasHeader: Swift::Bool = false, hasFooter: Swift::Bool = false) -> UIKit::UICollectionViewLayout
+}
+@_Concurrency::MainActor public protocol ShellServicePlugin : AnyObject {
+  @_Concurrency::MainActor var identifier: Swift::String { get }
+  @_Concurrency::MainActor func activate(config: CoreShell::ShellConfig)
+  @_Concurrency::MainActor func handleOpenURL(_ url: Foundation::URL) -> Swift::Bool
+  @_Concurrency::MainActor func handleUniversalLink(_ userActivity: Foundation::NSUserActivity) -> Swift::Bool
+  @_Concurrency::MainActor func didRegisterRemoteNotifications(deviceToken: Foundation::Data)
+}
+extension CoreShell::ShellServicePlugin {
+  @_Concurrency::MainActor public func handleOpenURL(_ url: Foundation::URL) -> Swift::Bool
+  @_Concurrency::MainActor public func handleUniversalLink(_ userActivity: Foundation::NSUserActivity) -> Swift::Bool
+  @_Concurrency::MainActor public func didRegisterRemoteNotifications(deviceToken: Foundation::Data)
+}
+final public class ShellServices : @unchecked Swift::Sendable {
+  public static var shared: CoreShell::ShellServices {
+    get
+  }
+  public init(configProvider: @escaping @Sendable () -> CoreShell::ShellConfig? = { Shell.config })
+  @_Concurrency::MainActor final public var isPrivacyAgreed: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public var registeredPluginIdentifiers: [Swift::String] {
+    get
+  }
+  @_Concurrency::MainActor final public func isPluginActivated(_ plugin: any CoreShell::ShellServicePlugin) -> Swift::Bool
+  @_Concurrency::MainActor final public func register(plugin: any CoreShell::ShellServicePlugin)
+  @_Concurrency::MainActor final public func activateAfterPrivacyAgreed(config overrideConfig: CoreShell::ShellConfig? = nil)
+  @_Concurrency::MainActor final public func reset()
+  @discardableResult
+  @_Concurrency::MainActor final public func dispatchOpenURL(_ url: Foundation::URL) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor final public func dispatchUniversalLink(_ userActivity: Foundation::NSUserActivity) -> Swift::Bool
+  @_Concurrency::MainActor final public func dispatchDeviceToken(_ token: Foundation::Data)
+  @objc deinit
+}
+public enum ShellSessionInvalidationReason : Swift::Equatable, Swift::Sendable {
+  case manualLogout
+  case tokenRefreshFailed
+  case serverUnauthorized
+  public static func == (a: CoreShell::ShellSessionInvalidationReason, b: CoreShell::ShellSessionInvalidationReason) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@_Concurrency::MainActor public protocol ShellSessionResettable : AnyObject {
+  @_Concurrency::MainActor func resetForSessionTermination()
+}
+public struct ShellSessionTerminatedEvent : CoreShell::ShellEvent {
+  public let reason: CoreShell::ShellSessionInvalidationReason
+  public let expiredGeneration: Swift::UInt64
+  public let newGeneration: Swift::UInt64
+  public init(reason: CoreShell::ShellSessionInvalidationReason, expiredGeneration: Swift::UInt64, newGeneration: Swift::UInt64)
+}
+final public class ShellSession : @unchecked Swift::Sendable {
+  public static let shared: CoreShell::ShellSession
+  public init(keychain: (any CoreShell::ShellKeychainStorage)? = nil, userCache: CoreShell::ShellDiskCache = ShellDiskCache(directoryName: ShellConstants.Storage.defaultUserCacheDirectory), hud: (any CoreShell::ShellHUDProtocol)? = nil, eventBus: CoreShell::ShellEventBus? = nil, credentialKeys: [Swift::String] = ShellConstants.Storage.defaultCredentialKeys)
+  final public func configure(userCache: CoreShell::ShellDiskCache? = nil, credentialKeys: [Swift::String]? = nil)
+  final public func registerLoginViewController(_ provider: @escaping @_Concurrency::MainActor @Sendable () -> UIKit::UIViewController)
+  final public func registerResettable(_ target: any CoreShell::ShellSessionResettable)
+  final public func activeGeneration() -> Swift::UInt64
+  final public func isGenerationValid(_ generation: Swift::UInt64) -> Swift::Bool
+  final public func track(task: _Concurrency::Task<Swift::Void, Swift::Never>, for generation: Swift::UInt64)
+  final public func logout()
+  @discardableResult
+  final public func terminate(reason: CoreShell::ShellSessionInvalidationReason) -> Swift::Bool
+  final public func performSessionBound<T>(terminateOnUnauthorized: Swift::Bool = true, operation: @Sendable () async throws -> T) async throws -> T where T : Swift::Sendable
+  @objc deinit
+}
+public enum ShellShareChannel : Swift::Hashable, Swift::Sendable {
+  case wechatSession
+  case wechatTimeline
+  case system
+  case custom(Swift::String)
+  public static func == (a: CoreShell::ShellShareChannel, b: CoreShell::ShellShareChannel) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellShareContent : Swift::Equatable, Swift::Sendable {
+  public let title: Swift::String
+  public let description: Swift::String?
+  public let webpageURL: Foundation::URL?
+  public let thumbnailData: Foundation::Data?
+  public init(title: Swift::String, description: Swift::String? = nil, webpageURL: Foundation::URL? = nil, thumbnailData: Foundation::Data? = nil)
+  public static func == (a: CoreShell::ShellShareContent, b: CoreShell::ShellShareContent) -> Swift::Bool
+}
+@_Concurrency::MainActor public protocol ShellShareProvider : CoreShell::ShellServicePlugin {
+  @_Concurrency::MainActor var supportedChannels: Swift::Set<CoreShell::ShellShareChannel> { get }
+  @_Concurrency::MainActor func share(_ content: CoreShell::ShellShareContent, to channel: CoreShell::ShellShareChannel) async -> Swift::Bool
+}
+@_Concurrency::MainActor public enum ShellShare {
+  @_Concurrency::MainActor public static func register(_ provider: any CoreShell::ShellShareProvider, in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func canShare(to channel: CoreShell::ShellShareChannel, in services: CoreShell::ShellServices = .shared) -> Swift::Bool
+  @discardableResult
+  @_Concurrency::MainActor public static func share(_ content: CoreShell::ShellShareContent, to channel: CoreShell::ShellShareChannel, in services: CoreShell::ShellServices = .shared) async -> Swift::Bool
+}
+@_Concurrency::MainActor public protocol ShellPushProvider : CoreShell::ShellServicePlugin {
+  @_Concurrency::MainActor func bindAlias(_ alias: Swift::String)
+  @_Concurrency::MainActor func unbindAlias()
+  @_Concurrency::MainActor func setTags(_ tags: Swift::Set<Swift::String>)
+}
+@_Concurrency::MainActor public enum ShellPush {
+  @_Concurrency::MainActor public static func register(_ provider: any CoreShell::ShellPushProvider, in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func bindAlias(_ alias: Swift::String, in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func unbindAlias(in services: CoreShell::ShellServices = .shared)
+  @_Concurrency::MainActor public static func setTags(_ tags: Swift::Set<Swift::String>, in services: CoreShell::ShellServices = .shared)
+}
+public enum ShellSpeechState : Swift::Equatable, Swift::Sendable {
+  case idle
+  case speaking
+  case paused
+  public static func == (a: CoreShell::ShellSpeechState, b: CoreShell::ShellSpeechState) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellSpeechVoiceInfo : Swift::Equatable, Swift::Sendable {
+  public let identifier: Swift::String
+  public let name: Swift::String
+  public let language: Swift::String
+  public init(identifier: Swift::String, name: Swift::String, language: Swift::String)
+  public static func == (a: CoreShell::ShellSpeechVoiceInfo, b: CoreShell::ShellSpeechVoiceInfo) -> Swift::Bool
+}
+@objc @_inheritsConvenienceInitializers @_Concurrency::MainActor final public class ShellSpeechSynthesizer : ObjectiveC::NSObject, AVFAudio::AVSpeechSynthesizerDelegate {
+  @_Concurrency::MainActor final public var sleepTimerDeadline: Foundation::Date? {
+    get
+  }
+  @_Concurrency::MainActor final public var state: CoreShell::ShellSpeechState {
+    get
+  }
+  @_Concurrency::MainActor final public var onStateChange: (@_Concurrency::MainActor @Sendable (CoreShell::ShellSpeechState) -> Swift::Void)?
+  @_Concurrency::MainActor final public var onDidFinishUtterance: (@_Concurrency::MainActor @Sendable () -> Swift::Void)?
+  @_Concurrency::MainActor @objc override dynamic public init()
+  @objc deinit
+  @_Concurrency::MainActor public static func availableVoices(languagePrefix: Swift::String = "zh") -> [CoreShell::ShellSpeechVoiceInfo]
+  @_Concurrency::MainActor final public func speak(text: Swift::String, language: Swift::String = "zh-CN", voiceIdentifier: Swift::String? = nil, rate: Swift::Float = AVSpeechUtteranceDefaultSpeechRate, pitch: Swift::Float = 1.0)
+  @_Concurrency::MainActor final public func scheduleSleepTimer(seconds: Foundation::TimeInterval, onExpired: (@_Concurrency::MainActor @Sendable () -> Swift::Void)? = nil)
+  @_Concurrency::MainActor final public func cancelSleepTimer()
+  @_Concurrency::MainActor final public var remainingSleepSeconds: Foundation::TimeInterval? {
+    get
+  }
+  @_Concurrency::MainActor final public func pause()
+  @_Concurrency::MainActor final public func resume()
+  @_Concurrency::MainActor final public func stop()
+  @objc nonisolated final public func speechSynthesizer(_ synthesizer: AVFAudio::AVSpeechSynthesizer, didFinish utterance: AVFAudio::AVSpeechUtterance)
+  @objc nonisolated final public func speechSynthesizer(_ synthesizer: AVFAudio::AVSpeechSynthesizer, didCancel utterance: AVFAudio::AVSpeechUtterance)
+}
+public enum ShellAxis : Swift::Sendable {
+  case vertical
+  case horizontal
+  public static func == (a: CoreShell::ShellAxis, b: CoreShell::ShellAxis) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum ShellDividerOrientation : Swift::Sendable {
+  case horizontal(thickness: CoreFoundation::CGFloat? = nil, leading: CoreFoundation::CGFloat = 0, trailing: CoreFoundation::CGFloat = 0)
+  case vertical(thickness: CoreFoundation::CGFloat? = nil, top: CoreFoundation::CGFloat = 0, bottom: CoreFoundation::CGFloat = 0)
+}
+@objc @_Concurrency::MainActor final public class ShellDivider : UIKit::UIView {
+  @_Concurrency::MainActor public init(orientation: CoreShell::ShellDividerOrientation = .horizontal(), color: UIKit::UIColor? = nil)
+  @available(*, unavailable)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+  @objc deinit
+}
+@objc @_Concurrency::MainActor open class ShellStack : UIKit::UIView {
+  @_Concurrency::MainActor public var arrangedSubviews: [UIKit::UIView] {
+    get
+  }
+  @_Concurrency::MainActor public init(axis: CoreShell::ShellAxis = .vertical, spacing: CoreFoundation::CGFloat = ShellMetrics.md, alignment: UIKit::UIStackView.UIKit::Alignment = .fill, distribution: UIKit::UIStackView.UIKit::Distribution = .fill, insets: UIKit::UIEdgeInsets = .zero)
+  @available(*, unavailable)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+  @discardableResult
+  @_Concurrency::MainActor public func add(_ views: [UIKit::UIView]) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func add(_ view: UIKit::UIView) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func addRow(_ view: UIKit::UIView, withDivider: Swift::Bool = false, dividerOrientation: CoreShell::ShellDividerOrientation = .horizontal(leading: ShellMetrics.lg, trailing: ShellMetrics.lg), dividerColor: UIKit::UIColor? = nil) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func setSpacing(_ spacing: CoreFoundation::CGFloat, after view: UIKit::UIView) -> Self
+  @_Concurrency::MainActor public func customSpacing(after view: UIKit::UIView) -> CoreFoundation::CGFloat
+  @discardableResult
+  @_Concurrency::MainActor public func addSpacer(_ length: CoreFoundation::CGFloat) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func spacing(_ value: CoreFoundation::CGFloat) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func alignment(_ value: UIKit::UIStackView.UIKit::Alignment) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func distribution(_ value: UIKit::UIStackView.UIKit::Distribution) -> Self
+  @_Concurrency::MainActor public func setArrangedView(_ view: UIKit::UIView, hidden: Swift::Bool, animated: Swift::Bool = true, duration: Foundation::TimeInterval = 0.24)
+  @_Concurrency::MainActor public func setView(_ view: UIKit::UIView, hidden: Swift::Bool, animated: Swift::Bool = true, duration: Foundation::TimeInterval = 0.24)
+  @_Concurrency::MainActor public func removeArranged(_ view: UIKit::UIView)
+  @_Concurrency::MainActor public func removeAllArranged()
+  @objc deinit
+}
+public typealias ShellStackContainer = CoreShell::ShellStack
+@objc @_Concurrency::MainActor open class ShellScrollStack : UIKit::UIView {
+  @_Concurrency::MainActor final public let scrollView: UIKit::UIScrollView
+  @_Concurrency::MainActor final public let contentStack: CoreShell::ShellStack
+  @_Concurrency::MainActor public var arrangedSubviews: [UIKit::UIView] {
+    get
+  }
+  @_Concurrency::MainActor public init(spacing: CoreFoundation::CGFloat = ShellMetrics.lg, insets: UIKit::UIEdgeInsets = UIEdgeInsets(
+            top: ShellMetrics.lg,
+            left: ShellMetrics.lg,
+            bottom: ShellMetrics.xl,
+            right: ShellMetrics.lg
+        ))
+  @available(*, unavailable)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+  @discardableResult
+  @_Concurrency::MainActor public func add(_ views: [UIKit::UIView]) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func add(_ view: UIKit::UIView) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func addRow(_ view: UIKit::UIView, withDivider: Swift::Bool = false, dividerOrientation: CoreShell::ShellDividerOrientation = .horizontal(leading: ShellMetrics.lg, trailing: ShellMetrics.lg), dividerColor: UIKit::UIColor? = nil) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func setSpacing(_ spacing: CoreFoundation::CGFloat, after view: UIKit::UIView) -> Self
+  @_Concurrency::MainActor public func setArrangedView(_ view: UIKit::UIView, hidden: Swift::Bool, animated: Swift::Bool = true, duration: Foundation::TimeInterval = 0.24)
+  @_Concurrency::MainActor public func removeArranged(_ view: UIKit::UIView)
+  @objc deinit
+}
+@objc @_Concurrency::MainActor open class ShellSection : UIKit::UIView {
+  @_Concurrency::MainActor final public let contentStack: CoreShell::ShellStack
+  @_Concurrency::MainActor public init(title: Swift::String? = nil, footer: Swift::String? = nil, spacing: CoreFoundation::CGFloat = ShellMetrics.md)
+  @available(*, unavailable)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+  @discardableResult
+  @_Concurrency::MainActor public func setTitle(_ text: Swift::String?) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func setFooter(_ text: Swift::String?) -> Self
+  @discardableResult
+  @_Concurrency::MainActor public func add(_ views: [UIKit::UIView]) -> Self
+  @objc deinit
+}
+extension UIKit::UIView {
+  @_Concurrency::MainActor public func pinToSafeArea(_ container: UIKit::UIView, inset: CoreFoundation::CGFloat = 0)
+}
+extension UIKit::UIStackView {
+  @_Concurrency::MainActor public func setArrangedSubview(_ subview: UIKit::UIView, hidden: Swift::Bool, animated: Swift::Bool = true, duration: Foundation::TimeInterval = 0.24)
+}
+public enum ShellTableRowAccessory : Swift::Sendable {
+  case none
+  case disclosure
+  case checkmark(isSelected: Swift::Bool)
+  case value(Swift::String, showDisclosure: Swift::Bool = true)
+  case toggle(isOn: Swift::Bool, onChange: @_Concurrency::MainActor @Sendable (Swift::Bool) -> Swift::Void)
+}
+public struct ShellTableRow : Swift::Sendable {
+  public let id: Swift::String
+  public let title: Swift::String
+  public let subtitle: Swift::String?
+  public let systemImage: Swift::String?
+  public let iconTintColorHex: Swift::String?
+  public let isDestructive: Swift::Bool
+  public let accessory: CoreShell::ShellTableRowAccessory
+  public let onSelect: (@_Concurrency::MainActor @Sendable () -> Swift::Void)?
+  public let onDelete: (@_Concurrency::MainActor @Sendable () -> Swift::Void)?
+  public init(id: Swift::String = UUID().uuidString, title: Swift::String, subtitle: Swift::String? = nil, systemImage: Swift::String? = nil, iconTintColorHex: Swift::String? = nil, isDestructive: Swift::Bool = false, accessory: CoreShell::ShellTableRowAccessory = .disclosure, onSelect: (@_Concurrency::MainActor @Sendable () -> Swift::Void)? = nil, onDelete: (@_Concurrency::MainActor @Sendable () -> Swift::Void)? = nil)
+}
+public struct ShellTableSection : Swift::Sendable {
+  public let headerTitle: Swift::String?
+  public let footerTitle: Swift::String?
+  public let rows: [CoreShell::ShellTableRow]
+  public init(headerTitle: Swift::String? = nil, footerTitle: Swift::String? = nil, rows: [CoreShell::ShellTableRow])
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellStaticTableView : UIKit::UIView, UIKit::UITableViewDataSource, UIKit::UITableViewDelegate {
+  @_Concurrency::MainActor final public let tableView: UIKit::UITableView
+  @_Concurrency::MainActor final public let statusView: CoreShell::ShellDefaultStatusView
+  @_Concurrency::MainActor final public var defaultIconTintColor: UIKit::UIColor
+  @_Concurrency::MainActor final public var sections: [CoreShell::ShellTableSection] {
+    get
+  }
+  @_Concurrency::MainActor public init(style: UIKit::UITableView.UIKit::Style = .insetGrouped)
+  @_Concurrency::MainActor final public func render(sections newSections: [CoreShell::ShellTableSection], emptyTitle: Swift::String? = nil)
+  @_Concurrency::MainActor @preconcurrency @objc final public func numberOfSections(in tableView: UIKit::UITableView) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, titleForHeaderInSection section: Swift::Int) -> Swift::String?
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, titleForFooterInSection section: Swift::Int) -> Swift::String?
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, numberOfRowsInSection section: Swift::Int) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, cellForRowAt indexPath: Foundation::IndexPath) -> UIKit::UITableViewCell
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, didSelectRowAt indexPath: Foundation::IndexPath)
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, canEditRowAt indexPath: Foundation::IndexPath) -> Swift::Bool
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, commit editingStyle: UIKit::UITableViewCell.UIKit::EditingStyle, forRowAt indexPath: Foundation::IndexPath)
+  @objc deinit
+}
+public protocol ShellKVStorage : Swift::Sendable {
+  func get<T>(_ type: T.Type, forKey key: Swift::String) -> T? where T : Swift::Decodable, T : Swift::Encodable
+  func set<T>(_ value: T?, forKey key: Swift::String) where T : Swift::Decodable, T : Swift::Encodable
+  func remove(forKey key: Swift::String)
+}
+final public class UserDefaultsKVStorage : CoreShell::ShellKVStorage, @unchecked Swift::Sendable {
+  public init(suiteName: Swift::String? = nil)
+  final public func get<T>(_ type: T.Type, forKey key: Swift::String) -> T? where T : Swift::Decodable, T : Swift::Encodable
+  final public func set<T>(_ value: T?, forKey key: Swift::String) where T : Swift::Decodable, T : Swift::Encodable
+  final public func remove(forKey key: Swift::String)
+  @objc deinit
+}
+@propertyWrapper public struct ShellDefault<Value> : Swift::Sendable where Value : Swift::Decodable, Value : Swift::Encodable, Value : Swift::Sendable {
+  public init(key: Swift::String, defaultValue: Value, storage: (any CoreShell::ShellKVStorage)? = nil)
+  public var wrappedValue: Value {
+    get
+    nonmutating set
+  }
+}
+public enum ShellKeychainAccessibility : Swift::Sendable {
+  case afterFirstUnlockThisDeviceOnly
+  case whenUnlockedThisDeviceOnly
+  public static func == (a: CoreShell::ShellKeychainAccessibility, b: CoreShell::ShellKeychainAccessibility) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum ShellKeychainError : Swift::Error, Swift::Equatable, Swift::Sendable {
+  case encodingFailed
+  case osStatus(Swift::Int32)
+  case biometricUnavailable
+  case biometricFailed(Swift::String)
+  public static func == (a: CoreShell::ShellKeychainError, b: CoreShell::ShellKeychainError) -> Swift::Bool
+}
+public protocol ShellKeychainStorage : Swift::Sendable {
+  func setString(_ value: Swift::String, forKey key: Swift::String, accessibility: CoreShell::ShellKeychainAccessibility) throws
+  func string(forKey key: Swift::String) throws -> Swift::String?
+  func remove(forKey key: Swift::String) throws
+  func setBiometricString(_ value: Swift::String, forKey key: Swift::String) async throws
+  func biometricString(forKey key: Swift::String, prompt: Swift::String) async throws -> Swift::String?
+}
+final public class SystemKeychainStorage : CoreShell::ShellKeychainStorage, @unchecked Swift::Sendable {
+  public init(service: Swift::String = "com.enterprise.coreshell.keychain", accessGroup: Swift::String? = nil)
+  final public func setString(_ value: Swift::String, forKey key: Swift::String, accessibility: CoreShell::ShellKeychainAccessibility = .afterFirstUnlockThisDeviceOnly) throws
+  final public func string(forKey key: Swift::String) throws -> Swift::String?
+  final public func remove(forKey key: Swift::String) throws
+  final public func setBiometricString(_ value: Swift::String, forKey key: Swift::String) async throws
+  final public func biometricString(forKey key: Swift::String, prompt: Swift::String) async throws -> Swift::String?
+  @objc deinit
+}
+public actor ShellDiskCache {
+  nonisolated final public let directoryURL: Foundation::URL
+  public init(directoryName: Swift::String = "CoreShellCache", maxBytes: Swift::Int = 50 * 1024 * 1024, maxMemoryBytes: Swift::Int = 10 * 1024 * 1024, baseDirectory: Foundation::URL? = nil, clock: any CoreShell::ShellClock = SystemShellClock())
+  public func isExcludedFromBackup() async -> Swift::Bool
+  @discardableResult
+  public func set(_ data: Foundation::Data, forKey key: Swift::String, ttl: Foundation::TimeInterval? = nil) async -> Swift::Bool
+  public func data(forKey key: Swift::String) async -> Foundation::Data?
+  public func remove(forKey key: Swift::String) async
+  public func clearMemory() async
+  public func clearAll() async
+  public func totalBytes() async -> Swift::Int
+  public func totalMemoryBytes() async -> Swift::Int
+  @objc deinit
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+public struct ShellStorageMigration : Swift::Sendable {
+  public let targetVersion: Swift::Int
+  public let migrate: @Sendable (any CoreShell::ShellKVStorage) throws -> Swift::Void
+  public init(targetVersion: Swift::Int, migrate: @escaping @Sendable (any CoreShell::ShellKVStorage) throws -> Swift::Void)
+}
+public struct ShellStorageMigrator : Swift::Sendable {
+  public init(storage: any CoreShell::ShellKVStorage = Shell.kvStorage, versionKey: Swift::String = "coreshell.storage.schema_version")
+  public var currentVersion: Swift::Int {
+    get
+  }
+  @discardableResult
+  public func run(_ migrations: [CoreShell::ShellStorageMigration]) throws -> Swift::Int
+}
+@_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellTableCell<Content> : UIKit::UITableViewCell where Content : UIKit::UIView {
+  @_Concurrency::MainActor final public let content: Content
+  @_Concurrency::MainActor @objc override dynamic public init(style: UIKit::UITableViewCell.UIKit::CellStyle, reuseIdentifier: Swift::String?)
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellTableList<Item> : UIKit::UIView, UIKit::UITableViewDataSource, UIKit::UITableViewDelegate {
+  public typealias ConfigureRow = @_Concurrency::MainActor @Sendable (_ cell: UIKit::UITableViewCell, _ item: Item, _ indexPath: Foundation::IndexPath) -> Swift::Void
+  public typealias SelectRow = @_Concurrency::MainActor @Sendable (_ item: Item, _ indexPath: Foundation::IndexPath) -> Swift::Void
+  public typealias SwipeActionsProvider = @_Concurrency::MainActor @Sendable (_ item: Item, _ indexPath: Foundation::IndexPath) -> [UIKit::UIContextualAction]
+  @_Concurrency::MainActor final public let tableView: UIKit::UITableView
+  @_Concurrency::MainActor final public let statusView: CoreShell::ShellDefaultStatusView
+  @_Concurrency::MainActor final public var items: [Item] {
+    get
+  }
+  @_Concurrency::MainActor public init(style: UIKit::UITableView.UIKit::Style = .plain, rowHeight: CoreFoundation::CGFloat = UITableView.automaticDimension, configureRow: @escaping CoreShell::ShellTableList<Item>.CoreShell::ConfigureRow)
+  @_Concurrency::MainActor final public func render(items newItems: [Item], emptyTitle: Swift::String = ShellL10n.string(for: .empty), emptySubtitle: Swift::String? = nil)
+  @_Concurrency::MainActor final public func renderStatus(_ status: CoreShell::ShellListStatus, retryAction: (@_Concurrency::MainActor @Sendable () -> Swift::Void)? = nil)
+  @discardableResult
+  @_Concurrency::MainActor final public func onSelectRow(_ handler: @escaping CoreShell::ShellTableList<Item>.CoreShell::SelectRow) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onDeleteRow(_ handler: @escaping CoreShell::ShellTableList<Item>.CoreShell::SelectRow) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onTrailingSwipeActions(_ provider: @escaping CoreShell::ShellTableList<Item>.CoreShell::SwipeActionsProvider) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onPullToRefresh(_ handler: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void) -> Self
+  @_Concurrency::MainActor final public func selectedItems() -> [Item]
+  @_Concurrency::MainActor final public func setBatchEditing(_ editing: Swift::Bool, animated: Swift::Bool = true)
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, numberOfRowsInSection section: Swift::Int) -> Swift::Int
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, cellForRowAt indexPath: Foundation::IndexPath) -> UIKit::UITableViewCell
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, didSelectRowAt indexPath: Foundation::IndexPath)
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, canEditRowAt indexPath: Foundation::IndexPath) -> Swift::Bool
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, commit editingStyle: UIKit::UITableViewCell.UIKit::EditingStyle, forRowAt indexPath: Foundation::IndexPath)
+  @_Concurrency::MainActor @preconcurrency @objc final public func tableView(_ tableView: UIKit::UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: Foundation::IndexPath) -> UIKit::UISwipeActionsConfiguration?
+  @objc deinit
+}
+@objc @_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellSegmentedContainerView : UIKit::UIView {
+  @_Concurrency::MainActor final public let segmentedControl: UIKit::UISegmentedControl
+  @_Concurrency::MainActor final public let contentView: UIKit::UIView
+  @_Concurrency::MainActor final public var onSegmentChanged: (@_Concurrency::MainActor @Sendable (Swift::Int) -> Swift::Void)?
+  @_Concurrency::MainActor public init(segments: [Swift::String], initialIndex: Swift::Int = 0, contentView: UIKit::UIView, horizontalInset: CoreFoundation::CGFloat = 12, verticalSpacing: CoreFoundation::CGFloat = 8)
+  @_Concurrency::MainActor final public var selectedSegmentIndex: Swift::Int {
+    get
+    set
+  }
+  @_Concurrency::MainActor final public func selectSegment(at index: Swift::Int)
+  @objc deinit
+}
+public enum ShellTextEncoding : Swift::String, Swift::CaseIterable, Swift::Codable, Swift::Sendable {
+  case auto
+  case utf8
+  case gbk
+  case utf16
+  public var stringEncoding: Swift::String.Foundation::Encoding {
+    get
+  }
+  public static func decode(_ data: Foundation::Data, preferred: CoreShell::ShellTextEncoding = .auto) -> Swift::String?
+  public static func encode(_ text: Swift::String, as encoding: CoreShell::ShellTextEncoding) -> Foundation::Data?
+  public init?(rawValue: Swift::String)
+  public typealias AllCases = [CoreShell::ShellTextEncoding]
+  public typealias RawValue = Swift::String
+  nonisolated public static var allCases: [CoreShell::ShellTextEncoding] {
+    get
+  }
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public struct ShellTextPage : Swift::Equatable, Swift::Sendable {
+  public let pageIndex: Swift::Int
+  public let range: Foundation::NSRange
+  public let text: Swift::String
+  public init(pageIndex: Swift::Int, range: Foundation::NSRange, text: Swift::String)
+  public static func == (a: CoreShell::ShellTextPage, b: CoreShell::ShellTextPage) -> Swift::Bool
+}
+public struct ShellTextTypography : Swift::Sendable {
+  public var fontSize: CoreFoundation::CGFloat
+  public var lineSpacing: CoreFoundation::CGFloat
+  public var paragraphSpacing: CoreFoundation::CGFloat
+  public var firstLineHeadIndent: CoreFoundation::CGFloat
+  public var fontName: Swift::String?
+  public init(fontSize: CoreFoundation::CGFloat = 18, lineSpacing: CoreFoundation::CGFloat = 8, paragraphSpacing: CoreFoundation::CGFloat = 12, firstLineHeadIndent: CoreFoundation::CGFloat = 0, fontName: Swift::String? = nil)
+  public func makeAttributes(textColor: UIKit::UIColor) -> [Foundation::NSAttributedString.Foundation::Key : Any]
+}
+public enum ShellTextPaginator {
+  public static func paginate(text: Swift::String, containerSize: CoreFoundation::CGSize, typography: CoreShell::ShellTextTypography = ShellTextTypography(), textColor: UIKit::UIColor = .label) -> [CoreShell::ShellTextPage]
+}
+public enum ShellMetrics {
+  public static let xs: CoreFoundation::CGFloat
+  public static let sm: CoreFoundation::CGFloat
+  public static let md: CoreFoundation::CGFloat
+  public static let lg: CoreFoundation::CGFloat
+  public static let xl: CoreFoundation::CGFloat
+  public static let xxl: CoreFoundation::CGFloat
+  public static let radiusSm: CoreFoundation::CGFloat
+  public static let radiusMd: CoreFoundation::CGFloat
+  public static let radiusLg: CoreFoundation::CGFloat
+  public static let radiusPill: CoreFoundation::CGFloat
+}
+public enum ShellFont : Swift::Sendable {
+  case display
+  case title1
+  case title2
+  case body
+  case caption
+  case mono
+  public func font(maxPointSize: CoreFoundation::CGFloat? = nil) -> UIKit::UIFont
+  public static func == (a: CoreShell::ShellFont, b: CoreShell::ShellFont) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public enum ShellColor : Swift::Sendable {
+  case brandPrimary
+  case bgCanvas
+  case bgSurface
+  case textPrimary
+  case textSecondary
+  case textOnBrand
+  case divider
+  case statusSuccess
+  case statusWarning
+  case statusError
+  @_Concurrency::MainActor public var uiColor: UIKit::UIColor {
+    get
+  }
+  public static func == (a: CoreShell::ShellColor, b: CoreShell::ShellColor) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellTheme : @unchecked Swift::Sendable {
+  public let brandPrimary: UIKit::UIColor
+  public let bgCanvas: UIKit::UIColor
+  public let bgSurface: UIKit::UIColor
+  public let textPrimary: UIKit::UIColor
+  public let textSecondary: UIKit::UIColor
+  public let textOnBrand: UIKit::UIColor
+  public let divider: UIKit::UIColor
+  public let statusSuccess: UIKit::UIColor
+  public let statusWarning: UIKit::UIColor
+  public let statusError: UIKit::UIColor
+  public init(brandPrimary: UIKit::UIColor, bgCanvas: UIKit::UIColor = .systemGroupedBackground, bgSurface: UIKit::UIColor = .secondarySystemGroupedBackground, textPrimary: UIKit::UIColor = .label, textSecondary: UIKit::UIColor = .secondaryLabel, textOnBrand: UIKit::UIColor = .white, divider: UIKit::UIColor = .separator, statusSuccess: UIKit::UIColor = .systemGreen, statusWarning: UIKit::UIColor = .systemOrange, statusError: UIKit::UIColor = .systemRed)
+  public static func defaultBrand(primary: UIKit::UIColor = UIColor(red: 0.086, green: 0.467, blue: 1.0, alpha: 1.0)) -> CoreShell::ShellTheme
+  public static func brand(primary: UIKit::UIColor) -> CoreShell::ShellTheme
+}
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class ShellThemeManager {
+  @_Concurrency::MainActor public static let shared: CoreShell::ShellThemeManager
+  @_Concurrency::MainActor public static let themeDidChangeNotification: Foundation::Notification.Foundation::Name
+  @_Concurrency::MainActor final public var current: CoreShell::ShellTheme {
+    get
+  }
+  @_Concurrency::MainActor final public func apply(_ theme: CoreShell::ShellTheme)
+  @objc deinit
+}
+public enum ShellL10nKey : Swift::String, Swift::Sendable {
+  case loading
+  case retry
+  case empty
+  case confirm
+  case cancel
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
+    get
+  }
+}
+public enum ShellL10n {
+  public static func registerOverride(_ value: Swift::String, forKey key: Swift::String)
+  public static func registerOverride(_ value: Swift::String, for key: CoreShell::ShellL10nKey)
+  public static func string(for key: CoreShell::ShellL10nKey) -> Swift::String
+  public static func string(forKey key: Swift::String) -> Swift::String
+}
+public struct ShellTransferID : Swift::RawRepresentable, Swift::Hashable, Swift::Codable, Swift::CustomStringConvertible, Swift::ExpressibleByStringLiteral, Swift::Sendable {
+  public let rawValue: Swift::String
+  public init(rawValue: Swift::String)
+  public init(_ value: Swift::String = UUID().uuidString)
+  public init(stringLiteral value: Swift::String)
+  public var description: Swift::String {
+    get
+  }
+  public typealias ExtendedGraphemeClusterLiteralType = Swift::String
+  public typealias RawValue = Swift::String
+  public typealias StringLiteralType = Swift::String
+  public typealias UnicodeScalarLiteralType = Swift::String
+}
+public struct ShellTransferIntegrity : Swift::Equatable, Swift::Sendable {
+  public let expectedBytes: Swift::Int64?
+  public let expectedSHA256Hex: Swift::String?
+  public init(expectedBytes: Swift::Int64? = nil, expectedSHA256Hex: Swift::String? = nil)
+  public static func == (a: CoreShell::ShellTransferIntegrity, b: CoreShell::ShellTransferIntegrity) -> Swift::Bool
+}
+public struct ShellTransferRequest : Swift::Equatable, Swift::Sendable {
+  public let id: CoreShell::ShellTransferID?
+  public let sourceURL: Foundation::URL
+  public let destinationURL: Foundation::URL
+  public let displayName: Swift::String?
+  public let deduplicationKey: Swift::String?
+  public let retryPolicy: CoreShell::ShellRetryPolicy
+  public let bindToCurrentSession: Swift::Bool
+  public let integrity: CoreShell::ShellTransferIntegrity?
+  public let beforeCommitValidator: (@Sendable (Foundation::URL) async throws -> Swift::Void)?
+  public init(id: CoreShell::ShellTransferID? = nil, sourceURL: Foundation::URL, destinationURL: Foundation::URL, displayName: Swift::String? = nil, deduplicationKey: Swift::String? = nil, retryPolicy: CoreShell::ShellRetryPolicy = .none, bindToCurrentSession: Swift::Bool = false, integrity: CoreShell::ShellTransferIntegrity? = nil, beforeCommitValidator: (@Sendable (Foundation::URL) async throws -> Swift::Void)? = nil)
+  public static func == (lhs: CoreShell::ShellTransferRequest, rhs: CoreShell::ShellTransferRequest) -> Swift::Bool
+}
+public enum ShellTransferState : Swift::Equatable, Swift::Sendable {
+  case queued
+  case running(CoreShell::ShellTransferProgress)
+  case succeeded(destinationURL: Foundation::URL, totalBytes: Swift::Int64)
+  case failed(CoreShell::ShellError)
+  case cancelled
+  public var isActive: Swift::Bool {
+    get
+  }
+  public var isTerminal: Swift::Bool {
+    get
+  }
+  public var progress: CoreShell::ShellTransferProgress? {
+    get
+  }
+  public static func == (a: CoreShell::ShellTransferState, b: CoreShell::ShellTransferState) -> Swift::Bool
+}
+public struct ShellTransferSnapshot : Swift::Identifiable, Swift::Equatable, Swift::Sendable {
+  public let id: CoreShell::ShellTransferID
+  public let sourceURL: Foundation::URL
+  public let destinationURL: Foundation::URL
+  public let displayName: Swift::String
+  public let deduplicationKey: Swift::String?
+  public let state: CoreShell::ShellTransferState
+  public let attemptCount: Swift::Int
+  public let createdAt: Foundation::Date
+  public let updatedAt: Foundation::Date
+  public init(id: CoreShell::ShellTransferID, sourceURL: Foundation::URL, destinationURL: Foundation::URL, displayName: Swift::String, deduplicationKey: Swift::String?, state: CoreShell::ShellTransferState, attemptCount: Swift::Int, createdAt: Foundation::Date, updatedAt: Foundation::Date)
+  public static func == (a: CoreShell::ShellTransferSnapshot, b: CoreShell::ShellTransferSnapshot) -> Swift::Bool
+  public typealias ID = CoreShell::ShellTransferID
+}
+public protocol ShellTransferDriver : Swift::Sendable {
+  func download(from sourceURL: Foundation::URL, to stagingFileURL: Foundation::URL) -> _Concurrency::AsyncThrowingStream<CoreShell::ShellTransferProgress, any Swift::Error>
+}
+public struct URLSessionShellTransferDriver : CoreShell::ShellTransferDriver {
+  public init(session: Foundation::URLSession = .shared, chunkThreshold: Swift::Int = 65_536)
+  public func download(from sourceURL: Foundation::URL, to stagingFileURL: Foundation::URL) -> _Concurrency::AsyncThrowingStream<CoreShell::ShellTransferProgress, any Swift::Error>
+}
+public protocol ShellTransferService : Swift::Sendable {
+  @discardableResult
+  func enqueue(_ request: CoreShell::ShellTransferRequest) async -> CoreShell::ShellTransferSnapshot
+  func task(id: CoreShell::ShellTransferID) async -> CoreShell::ShellTransferSnapshot?
+  func allTasks() async -> [CoreShell::ShellTransferSnapshot]
+  func updates(for id: CoreShell::ShellTransferID) async -> _Concurrency::AsyncStream<CoreShell::ShellTransferSnapshot>
+  func updates() async -> _Concurrency::AsyncStream<CoreShell::ShellTransferSnapshot>
+  @discardableResult
+  func cancel(id: CoreShell::ShellTransferID) async -> CoreShell::ShellTransferSnapshot?
+  @discardableResult
+  func retry(id: CoreShell::ShellTransferID) async -> CoreShell::ShellTransferSnapshot?
+  func removeRecord(id: CoreShell::ShellTransferID) async
+  func purgeOrphanStagingFiles() async
+}
+public actor DefaultShellTransferService : CoreShell::ShellTransferService {
+  final public let maxConcurrentTransfers: Swift::Int
+  nonisolated final public let stagingDirectoryURL: Foundation::URL
+  public init(driver: any CoreShell::ShellTransferDriver = URLSessionShellTransferDriver(), stagingDirectory: Foundation::URL? = nil, maxConcurrentTransfers: Swift::Int = 3, session: CoreShell::ShellSession = .shared, clock: any CoreShell::ShellClock = SystemShellClock(), logger: CoreShell::DefaultShellLogger = DefaultShellLogger())
+  @objc deinit
+  @discardableResult
+  public func enqueue(_ request: CoreShell::ShellTransferRequest) async -> CoreShell::ShellTransferSnapshot
+  public func task(id: CoreShell::ShellTransferID) async -> CoreShell::ShellTransferSnapshot?
+  public func allTasks() async -> [CoreShell::ShellTransferSnapshot]
+  public func updates(for id: CoreShell::ShellTransferID) async -> _Concurrency::AsyncStream<CoreShell::ShellTransferSnapshot>
+  public func updates() async -> _Concurrency::AsyncStream<CoreShell::ShellTransferSnapshot>
+  @discardableResult
+  public func cancel(id: CoreShell::ShellTransferID) async -> CoreShell::ShellTransferSnapshot?
+  @discardableResult
+  public func retry(id: CoreShell::ShellTransferID) async -> CoreShell::ShellTransferSnapshot?
+  public func removeRecord(id: CoreShell::ShellTransferID) async
+  public func purgeOrphanStagingFiles() async
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency::UnownedSerialExecutor {
+    get
+  }
+}
+extension UIKit::UIColor {
+  convenience public init(shellHex hex: Swift::String, alpha: CoreFoundation::CGFloat = 1.0)
+  public static func shellDynamic(light: UIKit::UIColor, dark: UIKit::UIColor) -> UIKit::UIColor
+  public func shellHexString(includeAlpha: Swift::Bool = false) -> Swift::String
+  public func shellImage(size: CoreFoundation::CGSize = CGSize(width: 1, height: 1)) -> UIKit::UIImage
+}
+public struct ShellImageProxy : Swift::Sendable {
+  public func resized(to targetSize: CoreFoundation::CGSize) -> UIKit::UIImage
+  public func scaledToFit(maxDimension: CoreFoundation::CGFloat) -> UIKit::UIImage
+  public func rounded(cornerRadius: CoreFoundation::CGFloat) -> UIKit::UIImage
+  public func compressedJPEGData(maxBytes: Swift::Int, minQuality: CoreFoundation::CGFloat = 0.1) -> Foundation::Data?
+  public func tinted(with color: UIKit::UIColor) -> UIKit::UIImage
+}
+extension UIKit::UIImage {
+  public var shell: CoreShell::ShellImageProxy {
+    get
+  }
+}
+extension UIKit::UIView {
+  @_Concurrency::MainActor public func shellAddSubviews(_ views: UIKit::UIView...)
+  @_Concurrency::MainActor public func shellRemoveAllSubviews()
+  @_Concurrency::MainActor public func shellRoundCorners(_ corners: UIKit::UIRectCorner = .allCorners, radius: CoreFoundation::CGFloat)
+  @_Concurrency::MainActor public func shellApplyBorder(color: UIKit::UIColor, width: CoreFoundation::CGFloat = 1.0)
+  @_Concurrency::MainActor public func shellApplyShadow(color: UIKit::UIColor = .black, opacity: Swift::Float = 0.12, offset: CoreFoundation::CGSize = CGSize(width: 0, height: 2), radius: CoreFoundation::CGFloat = 6)
+  @_Concurrency::MainActor public func shellSnapshotImage() -> UIKit::UIImage
+  @_Concurrency::MainActor public func shellFindViewController() -> UIKit::UIViewController?
+}
+@_Concurrency::MainActor public struct ShellViewControllerProxy {
+  @_Concurrency::MainActor public var topMostViewController: UIKit::UIViewController {
+    get
+  }
+  @_Concurrency::MainActor public func embed(_ child: UIKit::UIViewController, in containerView: UIKit::UIView)
+  @_Concurrency::MainActor public func removeFromParentController()
+  @_Concurrency::MainActor public func dismissKeyboardOnTap()
+}
+extension UIKit::UIViewController {
+  @_Concurrency::MainActor public var shell: CoreShell::ShellViewControllerProxy {
+    get
+  }
+}
+extension UIKit::UITableView {
+  @_Concurrency::MainActor public func shellRegister<T>(_ cellType: T.Type) where T : UIKit::UITableViewCell
+  @_Concurrency::MainActor public func shellDequeue<T>(_ cellType: T.Type, for indexPath: Foundation::IndexPath) -> T where T : UIKit::UITableViewCell
+}
+extension UIKit::UICollectionView {
+  @_Concurrency::MainActor public func shellRegister<T>(_ cellType: T.Type) where T : UIKit::UICollectionViewCell
+  @_Concurrency::MainActor public func shellDequeue<T>(_ cellType: T.Type, for indexPath: Foundation::IndexPath) -> T where T : UIKit::UICollectionViewCell
+}
+public enum ShellViewState {
+  case content
+  case loading(message: Swift::String? = nil)
+  case empty(title: Swift::String = ShellL10n.string(for: .empty))
+  case error(CoreShell::ShellError, retry: (@_Concurrency::MainActor @Sendable () -> Swift::Void)? = nil)
+}
+public enum ShellNavigationBarStyle : Swift::Sendable {
+  case standard
+  case transparent
+  case hidden
+  public static func == (a: CoreShell::ShellNavigationBarStyle, b: CoreShell::ShellNavigationBarStyle) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+@objc @_inheritsConvenienceInitializers @_Concurrency::MainActor open class ShellViewController : UIKit::UIViewController {
+  @_Concurrency::MainActor public var currentState: CoreShell::ShellViewState {
+    get
+  }
+  @_Concurrency::MainActor open var navigationBarStyle: CoreShell::ShellNavigationBarStyle {
+    get
+  }
+  @_Concurrency::MainActor open var observesKeyboard: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor @objc override dynamic open func viewDidLoad()
+  @_Concurrency::MainActor @objc override dynamic open func viewWillAppear(_ animated: Swift::Bool)
+  @objc deinit
+  @_Concurrency::MainActor open func applyTheme(_ theme: CoreShell::ShellTheme)
+  @_Concurrency::MainActor open func keyboardHeightDidChange(_ height: CoreFoundation::CGFloat, duration: Foundation::TimeInterval)
+  @_Concurrency::MainActor open func setupUI()
+  @_Concurrency::MainActor open func setupConstraints()
+  @_Concurrency::MainActor open func bindData()
+  @_Concurrency::MainActor public func launchTask(key: Swift::String = UUID().uuidString, priority: _Concurrency::TaskPriority? = nil, operation: @escaping @_Concurrency::MainActor @Sendable () async -> Swift::Void)
+  @_Concurrency::MainActor public func waitForTasks() async
+  @_Concurrency::MainActor public func cancelTask(key: Swift::String)
+  @_Concurrency::MainActor public func hasActiveTask(key: Swift::String) -> Swift::Bool
+  @_Concurrency::MainActor public func showState(_ state: CoreShell::ShellViewState)
+  @_Concurrency::MainActor @objc override dynamic public init(nibName nibNameOrNil: Swift::String?, bundle nibBundleOrNil: Foundation::Bundle?)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+}
+@objc @_inheritsConvenienceInitializers @_Concurrency::MainActor open class ShellNavigationController : UIKit::UINavigationController, UIKit::UIGestureRecognizerDelegate {
+  @_Concurrency::MainActor @objc override dynamic open func viewDidLoad()
+  @_Concurrency::MainActor @preconcurrency @objc public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIKit::UIGestureRecognizer) -> Swift::Bool
+  @available(iOS 5.0, *)
+  @_Concurrency::MainActor @objc override dynamic public init(navigationBarClass: Swift::AnyClass?, toolbarClass: Swift::AnyClass?)
+  @_Concurrency::MainActor @objc override dynamic public init(rootViewController: UIKit::UIViewController)
+  @_Concurrency::MainActor @objc override dynamic public init(nibName nibNameOrNil: Swift::String?, bundle nibBundleOrNil: Foundation::Bundle?)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder aDecoder: Foundation::NSCoder)
+  @objc deinit
+}
+public enum ShellWebCacheMode : Swift::Sendable {
+  case `default`
+  case reloadIgnoringCache
+  case returnCacheDataElseLoad
+  public static func == (a: CoreShell::ShellWebCacheMode, b: CoreShell::ShellWebCacheMode) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct ShellWebConfig : Swift::Sendable {
+  public var allowsBackForwardNavigationGestures: Swift::Bool
+  public var allowsInlineMediaPlayback: Swift::Bool
+  public var enablesPullToRefresh: Swift::Bool
+  public var cacheMode: CoreShell::ShellWebCacheMode
+  public var allowedHosts: Swift::Set<Swift::String>?
+  public var customUserAgentSuffix: Swift::String?
+  public var enablesInspectorInDebug: Swift::Bool
+  public init(allowsBackForwardNavigationGestures: Swift::Bool = true, allowsInlineMediaPlayback: Swift::Bool = true, enablesPullToRefresh: Swift::Bool = false, cacheMode: CoreShell::ShellWebCacheMode = .default, allowedHosts: Swift::Set<Swift::String>? = nil, customUserAgentSuffix: Swift::String? = nil, enablesInspectorInDebug: Swift::Bool = true)
+}
+public enum ShellWebLoadState : Swift::Equatable, Swift::Sendable {
+  case idle
+  case loading
+  case finished
+  case failed(message: Swift::String)
+  public static func == (a: CoreShell::ShellWebLoadState, b: CoreShell::ShellWebLoadState) -> Swift::Bool
+}
+public typealias ShellJSBridgeHandler = @_Concurrency::MainActor @Sendable (_ params: [Swift::String : Any], _ reply: @escaping @_Concurrency::MainActor @Sendable (Swift::Result<Any, any Swift::Error>) -> Swift::Void) -> Swift::Void
+@objc @_Concurrency::MainActor final public class ShellWebContainer : ObjectiveC::NSObject, WebKit::WKNavigationDelegate, WebKit::WKUIDelegate {
+  @_Concurrency::MainActor final public let view: UIKit::UIView
+  @_Concurrency::MainActor final public let webView: WebKit::WKWebView
+  nonisolated public static let bridgeChannelName: Swift::String
+  @_Concurrency::MainActor public init(config: CoreShell::ShellWebConfig = ShellWebConfig(), maxRecoveriesWithinWindow: Swift::Int = 2, recoveryWindowSeconds: Foundation::TimeInterval = 10.0)
+  @objc deinit
+  @discardableResult
+  @_Concurrency::MainActor final public func onTitleChange(_ handler: @escaping @_Concurrency::MainActor @Sendable (Swift::String?) -> Swift::Void) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onURLChange(_ handler: @escaping @_Concurrency::MainActor @Sendable (Foundation::URL?) -> Swift::Void) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onLoadStateChange(_ handler: @escaping @_Concurrency::MainActor @Sendable (CoreShell::ShellWebLoadState) -> Swift::Void) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onExternalURL(_ handler: @escaping @_Concurrency::MainActor @Sendable (Foundation::URL) -> Swift::Bool) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func onProcessTerminated(_ handler: @escaping @_Concurrency::MainActor @Sendable () -> Swift::Void) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func registerBridge(action: Swift::String, handler: @escaping CoreShell::ShellJSBridgeHandler) -> Self
+  @discardableResult
+  @_Concurrency::MainActor final public func unregisterBridge(action: Swift::String) -> Self
+  @_Concurrency::MainActor final public func load(url: Foundation::URL)
+  @_Concurrency::MainActor final public func load(htmlString: Swift::String, baseURL: Foundation::URL? = nil)
+  @_Concurrency::MainActor final public var canGoBack: Swift::Bool {
+    get
+  }
+  @_Concurrency::MainActor final public func goBack()
+  @_Concurrency::MainActor final public func reload()
+  @_Concurrency::MainActor final public func postEvent(name: Swift::String, payload: [Swift::String : Any] = [:])
+  @_Concurrency::MainActor final public func evaluateNavigationPolicy(for url: Foundation::URL) -> WebKit::WKNavigationActionPolicy
+  @_Concurrency::MainActor @preconcurrency @objc final public func webView(_ webView: WebKit::WKWebView, decidePolicyFor navigationAction: WebKit::WKNavigationAction) async -> WebKit::WKNavigationActionPolicy
+  @_Concurrency::MainActor @preconcurrency @objc final public func webView(_ webView: WebKit::WKWebView, didFinish navigation: WebKit::WKNavigation!)
+  @_Concurrency::MainActor @preconcurrency @objc final public func webView(_ webView: WebKit::WKWebView, didFail navigation: WebKit::WKNavigation!, withError error: any Swift::Error)
+  @_Concurrency::MainActor @preconcurrency @objc final public func webView(_ webView: WebKit::WKWebView, didFailProvisionalNavigation navigation: WebKit::WKNavigation!, withError error: any Swift::Error)
+  @_Concurrency::MainActor @preconcurrency @objc final public func webViewWebContentProcessDidTerminate(_ webView: WebKit::WKWebView)
+  @_Concurrency::MainActor @preconcurrency @objc final public func webView(_ webView: WebKit::WKWebView, createWebViewWith configuration: WebKit::WKWebViewConfiguration, for navigationAction: WebKit::WKNavigationAction, windowFeatures: WebKit::WKWindowFeatures) -> WebKit::WKWebView?
+}
+@objc @_Concurrency::MainActor open class ShellWebViewController : CoreShell::ShellViewController, WebKit::WKNavigationDelegate, WebKit::WKScriptMessageHandler {
+  @_Concurrency::MainActor final public let initialURL: Foundation::URL
+  @_Concurrency::MainActor public var webView: WebKit::WKWebView! {
+    get
+  }
+  @_Concurrency::MainActor public init(url: Foundation::URL, title: Swift::String? = nil)
+  @available(*, unavailable)
+  @_Concurrency::MainActor @objc required dynamic public init?(coder: Foundation::NSCoder)
+  @objc deinit
+  @_Concurrency::MainActor public func registerBridgeHandler(named name: Swift::String, handler: @escaping @_Concurrency::MainActor @Sendable (Any) -> Swift::Void)
+  @_Concurrency::MainActor override open func setupUI()
+  @_Concurrency::MainActor override open func setupConstraints()
+  @_Concurrency::MainActor override open func bindData()
+  @_Concurrency::MainActor override open func applyTheme(_ theme: CoreShell::ShellTheme)
+  @_Concurrency::MainActor public func loadInitialURL()
+  @_Concurrency::MainActor @preconcurrency @objc public func webView(_ webView: WebKit::WKWebView, didFailProvisionalNavigation navigation: WebKit::WKNavigation!, withError error: any Swift::Error)
+  @_Concurrency::MainActor @preconcurrency @objc public func userContentController(_ userContentController: WebKit::WKUserContentController, didReceive message: WebKit::WKScriptMessage)
+}
+extension CoreShell::ShellAnalytics : Swift::Sendable {}
+extension CoreShell::ShellAuth : Swift::Sendable {}
+extension CoreShell::ShellQRCorrectionLevel : Swift::RawRepresentable {}
+extension CoreShell::ShellBarcodeError : Swift::Hashable {}
+extension CoreShell::ShellChineseScript : Swift::Equatable {}
+extension CoreShell::ShellChineseScript : Swift::Hashable {}
+extension CoreShell::ShellChineseScript : Swift::RawRepresentable {}
+extension CoreShell::ShellButtonVariant : Swift::Equatable {}
+extension CoreShell::ShellButtonVariant : Swift::Hashable {}
+extension CoreShell::ShellEnvironment : Swift::Equatable {}
+extension CoreShell::ShellEnvironment : Swift::Hashable {}
+extension CoreShell::ShellEnvironment : Swift::RawRepresentable {}
+extension CoreShell::ShellServiceScope : Swift::Equatable {}
+extension CoreShell::ShellServiceScope : Swift::Hashable {}
+extension CoreShell::ShellCryptoError : Swift::Hashable {}
+extension CoreShell::ShellHapticStyle : Swift::Equatable {}
+extension CoreShell::ShellHapticStyle : Swift::Hashable {}
+extension CoreShell::ShellHaptics : Swift::Sendable {}
+extension CoreShell::ShellToastStyle : Swift::Equatable {}
+extension CoreShell::ShellToastStyle : Swift::Hashable {}
+extension CoreShell::ShellImageRotation : Swift::RawRepresentable {}
+extension CoreShell::ShellWatermarkPosition : Swift::RawRepresentable {}
+extension CoreShell::ShellImageTransform.CoreShell::Resize : Swift::Equatable {}
+extension CoreShell::ShellImageTransform.CoreShell::Resize : Swift::Hashable {}
+extension CoreShell::ShellImageTransform.CoreShell::Resize : Swift::RawRepresentable {}
+extension CoreShell::ShellImageProcessor.CoreShell::ProcessingError : Swift::Hashable {}
+extension CoreShell::ShellLaunchPhase : Swift::Hashable {}
+extension CoreShell::ShellLaunchPhase : Swift::RawRepresentable {}
+extension CoreShell::ShellLayoutProxy : Swift::Sendable {}
+extension CoreShell::ShellMappingStrategy.CoreShell::KeyStrategy : Swift::Equatable {}
+extension CoreShell::ShellMappingStrategy.CoreShell::KeyStrategy : Swift::Hashable {}
+extension CoreShell::ShellMappingStrategy.CoreShell::DateStrategy : Swift::Equatable {}
+extension CoreShell::ShellMappingStrategy.CoreShell::DateStrategy : Swift::Hashable {}
+extension CoreShell::ShellHTTPMethod : Swift::Equatable {}
+extension CoreShell::ShellHTTPMethod : Swift::Hashable {}
+extension CoreShell::ShellHTTPMethod : Swift::RawRepresentable {}
+extension CoreShell::ShellLogLevel : Swift::Hashable {}
+extension CoreShell::ShellLogLevel : Swift::RawRepresentable {}
+extension CoreShell::ShellDebugPanel : Swift::Sendable {}
+extension CoreShell::ShellPay : Swift::Sendable {}
+extension CoreShell::ShellPermissionKind : Swift::RawRepresentable {}
+extension CoreShell::ShellPermissionStatus : Swift::RawRepresentable {}
+extension CoreShell::ShellLocationAccuracy : Swift::Hashable {}
+extension CoreShell::ShellLocationAccuracy : Swift::RawRepresentable {}
+extension CoreShell::DefaultShellPermissionPresenter : Swift::Sendable {}
+extension CoreShell::ShellPermissionObservation : Swift::Sendable {}
+extension CoreShell::ShellPingMonitor : Swift::Sendable {}
+extension CoreShell::ShellDebouncer : Swift::Sendable {}
+extension CoreShell::ShellThrottler : Swift::Sendable {}
+extension CoreShell::ShellNetworkInterface : Swift::Hashable {}
+extension CoreShell::ShellNetworkInterface : Swift::RawRepresentable {}
+extension CoreShell::ShellBadgeTone : Swift::Equatable {}
+extension CoreShell::ShellBadgeTone : Swift::Hashable {}
+extension CoreShell::ShellRoutePresentationStyle : Swift::Hashable {}
+extension CoreShell::ShellScope : Swift::Equatable {}
+extension CoreShell::ShellScope : Swift::Hashable {}
+extension CoreShell::ShellScope : Swift::RawRepresentable {}
+extension CoreShell::ShellSceneContext : Swift::Sendable {}
+extension CoreShell::ShellScreenBrightness : Swift::Sendable {}
+extension CoreShell::ShellSessionInvalidationReason : Swift::Hashable {}
+extension CoreShell::ShellShare : Swift::Sendable {}
+extension CoreShell::ShellPush : Swift::Sendable {}
+extension CoreShell::ShellSpeechState : Swift::Hashable {}
+extension CoreShell::ShellAxis : Swift::Equatable {}
+extension CoreShell::ShellAxis : Swift::Hashable {}
+extension CoreShell::ShellKeychainAccessibility : Swift::Equatable {}
+extension CoreShell::ShellKeychainAccessibility : Swift::Hashable {}
+extension CoreShell::ShellTextEncoding : Swift::Equatable {}
+extension CoreShell::ShellTextEncoding : Swift::Hashable {}
+extension CoreShell::ShellTextEncoding : Swift::RawRepresentable {}
+extension CoreShell::ShellFont : Swift::Equatable {}
+extension CoreShell::ShellFont : Swift::Hashable {}
+extension CoreShell::ShellColor : Swift::Equatable {}
+extension CoreShell::ShellColor : Swift::Hashable {}
+extension CoreShell::ShellThemeManager : Swift::Sendable {}
+extension CoreShell::ShellL10nKey : Swift::Equatable {}
+extension CoreShell::ShellL10nKey : Swift::Hashable {}
+extension CoreShell::ShellL10nKey : Swift::RawRepresentable {}
+extension CoreShell::ShellViewControllerProxy : Swift::Sendable {}
+extension CoreShell::ShellNavigationBarStyle : Swift::Equatable {}
+extension CoreShell::ShellNavigationBarStyle : Swift::Hashable {}
+extension CoreShell::ShellWebCacheMode : Swift::Equatable {}
+extension CoreShell::ShellWebCacheMode : Swift::Hashable {}
+extension CoreShell::ShellWebContainer : Swift::Sendable {}

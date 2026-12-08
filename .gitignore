@@ -30,6 +30,9 @@ playground.xcworkspace
 # .swiftpm
 
 .build/
+CoreShell-Release/
+Apps/YungCodesign/.build-tipa/
+Apps/YungCodesign/dist/
 
 # CocoaPods
 #

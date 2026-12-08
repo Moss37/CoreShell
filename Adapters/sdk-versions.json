@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "packageManager": "SwiftPM",
+  "coreShellRootDependencies": 0,
+  "adapters": {
+    "CoreShellSensors": {
+      "distribution": "official-spm",
+      "repository": "https://github.com/sensorsdata/sa-sdk-ios-spm.git",
+      "exactVersion": "5.0.12",
+      "product": "SensorsAnalyticsSDK",
+      "capabilities": ["ShellAnalyticsProvider"]
+    },
+    "CoreShellUMeng": {
+      "distribution": "official-spm",
+      "repository": "https://github.com/umeng/umcommon-ios-spm.git",
+      "exactVersion": "7.7.0",
+      "product": "UMCommon",
+      "capabilities": ["ShellAnalyticsProvider"]
+    },
+    "CoreShellJPush": {
+      "distribution": "official-spm",
+      "dependencies": [
+        {
+          "repository": "https://github.com/jpush/jcore-sdk.git",
+          "exactVersion": "5.6.0",
+          "product": "JCore"
+        },
+        {
+          "repository": "https://github.com/jpush/jpush-sdk.git",
+          "exactVersion": "6.3.0",
+          "product": "JPush"
+        }
+      ],
+      "capabilities": ["ShellPushProvider"]
+    },
+    "CoreShellWeChat": {
+      "distribution": "official-xcframework-binary-target",
+      "lockedVersion": "2.1.0",
+      "vendorXCFramework": "Adapters/CoreShellWeChat/Vendor/WechatOpenSDK.xcframework",
+      "envArtifactURL": "CORESHELL_WECHAT_XCFRAMEWORK_URL",
+      "envArtifactChecksum": "CORESHELL_WECHAT_XCFRAMEWORK_CHECKSUM",
+      "capabilities": ["ShellPayProvider", "ShellAuthProvider", "ShellShareProvider"]
+    },
+    "CoreShellAlipay": {
+      "distribution": "official-xcframework-binary-target",
+      "lockedVersion": "15.8.17",
+      "vendorXCFramework": "Adapters/CoreShellAlipay/Vendor/AlipaySDK.xcframework",
+      "envArtifactURL": "CORESHELL_ALIPAY_XCFRAMEWORK_URL",
+      "envArtifactChecksum": "CORESHELL_ALIPAY_XCFRAMEWORK_CHECKSUM",
+      "capabilities": ["ShellPayProvider"]
+    },
+    "CoreShellOneClickAuth": {
+      "distribution": "official-xcframework-binary-target",
+      "lockedVersion": "3.2.0",
+      "vendorXCFramework": "Adapters/CoreShellOneClickAuth/Vendor/JVerification.xcframework",
+      "envArtifactURL": "CORESHELL_ONECLICK_XCFRAMEWORK_URL",
+      "envArtifactChecksum": "CORESHELL_ONECLICK_XCFRAMEWORK_CHECKSUM",
+      "capabilities": ["ShellAuthProvider"]
+    }
+  }
+}

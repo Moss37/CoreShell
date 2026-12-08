@@ -1,0 +1,57 @@
+name: CoreShellShowcase
+options:
+  bundleIdPrefix: com.enterprise
+  deploymentTarget:
+    iOS: "15.0"
+
+packages:
+  CoreShell:
+    path: ../..
+
+targets:
+  CoreShellShowcase:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: CoreShell
+        product: CoreShell
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.enterprise.coreshell.showcase
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: CoreShell Demo
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_NSCameraUsageDescription: "用于演示拍照与短视频录制能力"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "用于演示聊天语音录制与短视频录音能力"
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "用于演示系统相册选择图片与视频能力"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+    info:
+      path: Sources/Info.plist
+      properties:
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSCameraUsageDescription: "用于演示拍照与短视频录制能力"
+        NSMicrophoneUsageDescription: "用于演示聊天语音录制与短视频录音能力"
+        NSPhotoLibraryUsageDescription: "用于演示系统相册选择图片与视频能力"
+
+  CoreShellShowcaseTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: CoreShellShowcase
+      - package: CoreShell
+        product: CoreShellTesting
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES

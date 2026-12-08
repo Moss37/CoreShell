@@ -1,0 +1,42 @@
+{
+  "originHash" : "27d541ed94b7e5daf14ffb5877fe625b34ed74466e3fb6da7a9f2834424a3148",
+  "pins" : [
+    {
+      "identity" : "jcore-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jpush/jcore-sdk.git",
+      "state" : {
+        "revision" : "1de3d0e0a56e0875fda456dc54d1f31181a3fd57",
+        "version" : "5.6.0"
+      }
+    },
+    {
+      "identity" : "jpush-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jpush/jpush-sdk.git",
+      "state" : {
+        "revision" : "6f594516dd436d20851dd0261e87341270b4c9b0",
+        "version" : "6.3.0"
+      }
+    },
+    {
+      "identity" : "sa-sdk-ios-spm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sensorsdata/sa-sdk-ios-spm.git",
+      "state" : {
+        "revision" : "bd99c34e2f1ff8dd96d7f10cd25a0390a07fff8d",
+        "version" : "5.0.12"
+      }
+    },
+    {
+      "identity" : "umcommon-ios-spm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/umeng/umcommon-ios-spm.git",
+      "state" : {
+        "revision" : "15345ab9042ca6e0ef1d53429d4c80b6847c5656",
+        "version" : "7.7.0"
+      }
+    }
+  ],
+  "version" : 3
+}

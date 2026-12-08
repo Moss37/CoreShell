@@ -1,0 +1,182 @@
+import CoreShell
+@testable import CoreShellShowcase
+import XCTest
+
+final class CoreShellShowcaseTests: XCTestCase {
+
+    @MainActor
+    func testAllFourShowcaseTabsInstantiateAndCoreFlowsWork() async {
+        // 1) 主 TabBar 4 个 Tab 完整装配
+        let tabBar = ShowcaseTabBarController()
+        tabBar.loadViewIfNeeded()
+        XCTAssertEqual(tabBar.viewControllers?.count, 4)
+
+        // 2) Tab 1：首页组件（轮播、金刚位、区块标题、默认/开关/消息/勾选列表行）
+        let homeVC = ShowcaseHomeViewController()
+        homeVC.loadViewIfNeeded()
+        XCTAssertEqual(homeVC.shortcutGrid.items.count, 4)
+        XCTAssertTrue((homeVC.unreadMessageRow.accessibilityLabel ?? "").contains("128条消息"))
+
+        // 3) Tab 2：分页查询与列表绑定
+        let pagedVC = ShowcasePagedListViewController()
+        pagedVC.loadViewIfNeeded()
+        let deadline = Date().addingTimeInterval(2.0)
+        while pagedVC.collectionList.currentItems.isEmpty && Date() < deadline {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(pagedVC.collectionList.currentItems.count, 6)
+        XCTAssertTrue(pagedVC.collectionList.hasMore)
+        XCTAssertNotNil(pagedVC.collectionList.refreshFooter)
+
+        // 4) Tab 3：聊天输入（含键盘管理）与附件网格
+        let chatMediaVC = ShowcaseChatAndMediaViewController()
+        chatMediaVC.loadViewIfNeeded()
+        XCTAssertTrue(chatMediaVC.chatComposer.isAutomaticKeyboardAvoidanceEnabled)
+        chatMediaVC.chatComposer.controller.insertText("你好👨‍👩‍👧‍👦")
+        chatMediaVC.chatComposer.controller.deleteBackward()
+        _ = chatMediaVC.chatComposer.controller.submitCurrentText()
+        XCTAssertEqual(chatMediaVC.messages.last, "文字：你好")
+        XCTAssertEqual(chatMediaVC.attachmentGrid.countSummaryText, "已选 1/3")
+
+        // 5) Tab 4：架构与存储实验室
+        let infraVC = ShowcaseInfraViewController()
+        infraVC.loadViewIfNeeded()
+        XCTAssertNotNil(infraVC.view)
+
+        // 6) 仿微信自定义相册与相机控制器初始化检查
+        let albumVC = ShellWeChatAlbumPickerViewController(rules: .mixed(maxTotal: 9)) { _ in }
+        albumVC.loadViewIfNeeded()
+        XCTAssertNotNil(albumVC.view)
+
+        let cameraVC = ShellWeChatCameraViewController(mode: .photoAndVideo) { _ in }
+        XCTAssertEqual(cameraVC.modalPresentationStyle, .fullScreen)
+
+        // 7) 仿微信文件选择器：搜索、分类筛选、多选上限校验
+        let f1 = ShellPickedFile(id: "f1", fileURL: URL(fileURLWithPath: "/tmp/a.pdf"), fileName: "架构设计.pdf", fileSizeBytes: 1024 * 1024)
+        let f2 = ShellPickedFile(id: "f2", fileURL: URL(fileURLWithPath: "/tmp/b.xlsx"), fileName: "统计表.xlsx", fileSizeBytes: 512 * 1024)
+        let f3 = ShellPickedFile(id: "f3", fileURL: URL(fileURLWithPath: "/tmp/c.zip"), fileName: "压缩包.zip", fileSizeBytes: 2048 * 1024)
+        let filePicker = ShellWeChatFilePickerViewController(maxSelectionCount: 2, initialChatFiles: [f1, f2, f3]) { _ in }
+        filePicker.loadViewIfNeeded()
+        XCTAssertEqual(filePicker.filteredFiles.count, 3)
+
+        filePicker.selectCategory(.pdf)
+        XCTAssertEqual(filePicker.filteredFiles.map(\.id), ["f1"])
+        filePicker.selectCategory(.all)
+        filePicker.applySearch(keyword: "统计")
+        XCTAssertEqual(filePicker.filteredFiles.map(\.id), ["f2"])
+        filePicker.applySearch(keyword: "")
+
+        XCTAssertTrue(filePicker.toggleSelection(for: f1))
+        XCTAssertTrue(filePicker.toggleSelection(for: f2))
+        XCTAssertFalse(filePicker.toggleSelection(for: f3))
+        XCTAssertEqual(filePicker.selectedFiles.count, 2)
+    }
+
+    @MainActor
+    func testPagedListFooterExactAlignmentAndVisibleLoadingAnimationAcrossPages() async {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let pagedVC = ShowcasePagedListViewController()
+        pagedVC.simulatedLatency = 0.18
+        let nav = UINavigationController(rootViewController: pagedVC)
+        window.rootViewController = nav
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+
+        let cv = pagedVC.collectionList.collectionView
+
+        func waitUntilCount(_ expected: Int) async {
+            let deadline = Date().addingTimeInterval(3.0)
+            while Date() < deadline {
+                let snap = pagedVC.pagedQuery.snapshot
+                if pagedVC.collectionList.currentItems.count == expected
+                    && !snap.isLoadingInitial && !snap.isRefreshing && !snap.isLoadingMore {
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 15_000_000)
+            }
+            window.layoutIfNeeded()
+        }
+
+        func assertVisibleFooterAligned(_ tag: String, expectedState: ShellRefreshFooterState, expectedText: String) {
+            window.layoutIfNeeded()
+            let count = pagedVC.collectionList.currentItems.count
+            XCTAssertGreaterThan(count, 0, "[\(tag)] items should not be empty")
+            let lastIP = IndexPath(item: count - 1, section: 0)
+            let lastCellFrame = cv.cellForItem(at: lastIP)?.frame ?? .zero
+            guard let visibleFooter = pagedVC.collectionList.visibleRefreshFooterView,
+                  let footerSuperview = visibleFooter.superview else {
+                return XCTFail("[\(tag)] visibleRefreshFooterView not mounted on screen")
+            }
+            let footerInCV = cv.convert(visibleFooter.frame, from: footerSuperview)
+            let gap = footerInCV.minY - lastCellFrame.maxY
+            print("[FOOTER_VERIFY][\(tag)] count=\(count) gap=\(gap) state=\(visibleFooter.state) text=\(visibleFooter.stateLabel.text ?? "") animating=\(visibleFooter.activityIndicator.isAnimating)")
+            XCTAssertFalse(visibleFooter.isHidden, "[\(tag)] footer should be visible")
+            XCTAssertGreaterThan(lastCellFrame.height, 0, "[\(tag)] last cell should be visible")
+            XCTAssertEqual(gap, 8.0, accuracy: 1.0, "[\(tag)] footer drifted from last cell")
+            XCTAssertEqual(visibleFooter.state, expectedState, "[\(tag)] unexpected footer state")
+            XCTAssertEqual(visibleFooter.stateLabel.text, expectedText, "[\(tag)] unexpected footer label")
+            if expectedState == .refreshing {
+                XCTAssertTrue(visibleFooter.activityIndicator.isAnimating, "[\(tag)] spinner must be visibly animating")
+            }
+        }
+
+        func scrollToExposeFooterWithoutTriggering() {
+            window.layoutIfNeeded()
+            let count = pagedVC.collectionList.currentItems.count
+            guard count > 0 else { return }
+            cv.scrollToItem(at: IndexPath(item: count - 1, section: 0), at: .bottom, animated: false)
+            window.layoutIfNeeded()
+        }
+
+        func scrollToVeryBottom() {
+            window.layoutIfNeeded()
+            let maxY = max(0, cv.contentSize.height - cv.bounds.height + cv.adjustedContentInset.bottom)
+            cv.setContentOffset(CGPoint(x: 0, y: maxY), animated: false)
+            window.layoutIfNeeded()
+        }
+
+        // 1) 首屏第 1 页加载完成（6 条）：不会自动抢跑第 2 页，紧贴第 6 条下方 8pt 显示“点击或上拉加载更多”
+        await waitUntilCount(6)
+        assertVisibleFooterAligned("page1_idle", expectedState: .idle, expectedText: "点击或上拉加载更多")
+
+        // 2) 第一次加载更多（6 -> 12）：触发瞬间原地切换为菊花旋转 + “正在加载更多的数据...”，绝不消失
+        _ = pagedVC.pagedQuery.loadMore()
+        assertVisibleFooterAligned("load1_in_progress", expectedState: .refreshing, expectedText: "正在加载更多的数据...")
+        await waitUntilCount(12)
+
+        // 3) 第二次加载更多（12 -> 18）：真实滚到底部露出 Footer 自动触发，加载期间菊花与文案清晰可见且紧贴第 12 条 8pt
+        scrollToVeryBottom()
+        assertVisibleFooterAligned("load2_in_progress", expectedState: .refreshing, expectedText: "正在加载更多的数据...")
+        await waitUntilCount(18)
+
+        // 4) 第三次加载更多（18 -> 24）：再次滚到底部露出 Footer 自动触发，加载期间菊花与文案清晰可见且紧贴第 18 条 8pt
+        scrollToVeryBottom()
+        assertVisibleFooterAligned("load3_in_progress", expectedState: .refreshing, expectedText: "正在加载更多的数据...")
+        await waitUntilCount(24)
+
+        // 5) 全部 4 页加载完毕（24 条）：滚到底部紧贴第 24 条 8pt 显示“已经全部加载完毕”
+        scrollToVeryBottom()
+        assertVisibleFooterAligned("page4_no_more", expectedState: .noMoreData, expectedText: "已经全部加载完毕")
+
+        // 6) 下拉刷新回到第 1 页（6 条）：回到顶部紧贴第 6 条 8pt 恢复“点击或上拉加载更多”
+        _ = pagedVC.pagedQuery.refresh()
+        await waitUntilCount(6)
+        cv.setContentOffset(.zero, animated: false)
+        assertVisibleFooterAligned("after_refresh_idle", expectedState: .idle, expectedText: "点击或上拉加载更多")
+
+        // 7) 切换分类回到第 1 页（6 条）：紧贴第 6 条 8pt 显示“点击或上拉加载更多”
+        _ = pagedVC.pagedQuery.replace(query: "科技")
+        await waitUntilCount(6)
+        cv.setContentOffset(.zero, animated: false)
+        assertVisibleFooterAligned("after_switch_idle", expectedState: .idle, expectedText: "点击或上拉加载更多")
+
+        // 8) 切换为自定义品牌刷新头尾（继承 ShellRefreshHeader / ShellRefreshFooter），验证替换生效且仍零漂移
+        pagedVC.toggleCustomRefreshStyle()
+        window.layoutIfNeeded()
+        XCTAssertTrue(pagedVC.collectionList.refreshHeader is ShowcasePagedListViewController.BrandRefreshHeader)
+        XCTAssertTrue(pagedVC.collectionList.visibleRefreshFooterView is ShowcasePagedListViewController.BrandRefreshFooter)
+        pagedVC.toggleCustomRefreshStyle()
+        window.layoutIfNeeded()
+        XCTAssertFalse(pagedVC.collectionList.refreshHeader is ShowcasePagedListViewController.BrandRefreshHeader)
+    }
+}

@@ -1,0 +1,48 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "CoreShell",
+    defaultLocalization: "zh-Hans",
+    platforms: [
+        .iOS(.v15)
+    ],
+    products: [
+        .library(
+            name: "CoreShell",
+            targets: ["CoreShell"]
+        ),
+        .library(
+            name: "CoreShellTesting",
+            targets: ["CoreShellTesting"]
+        )
+    ],
+    targets: [
+        .target(
+            name: "CoreShell",
+            path: "Sources/CoreShell",
+            resources: [
+                .copy("Resources/PrivacyInfo.xcprivacy")
+            ],
+            swiftSettings: [
+                .enableUpcomingFeature("StrictConcurrency")
+            ]
+        ),
+        .target(
+            name: "CoreShellTesting",
+            dependencies: ["CoreShell"],
+            path: "Sources/CoreShellTesting",
+            swiftSettings: [
+                .enableUpcomingFeature("StrictConcurrency")
+            ]
+        ),
+        .testTarget(
+            name: "CoreShellTests",
+            dependencies: ["CoreShell", "CoreShellTesting"],
+            path: "Tests/CoreShellTests",
+            swiftSettings: [
+                .enableUpcomingFeature("StrictConcurrency")
+            ]
+        )
+    ]
+)

@@ -1,0 +1,82 @@
+name: ZhuiShuShenQi
+options:
+  bundleIdPrefix: com.enterprise
+  deploymentTarget:
+    iOS: "15.0"
+
+packages:
+  CoreShell:
+    path: ../..
+  CoreShellSensors:
+    path: ../../Adapters/CoreShellSensors
+  CoreShellUMeng:
+    path: ../../Adapters/CoreShellUMeng
+  CoreShellJPush:
+    path: ../../Adapters/CoreShellJPush
+  CoreShellWeChat:
+    path: ../../Adapters/CoreShellWeChat
+  CoreShellAlipay:
+    path: ../../Adapters/CoreShellAlipay
+  CoreShellOneClickAuth:
+    path: ../../Adapters/CoreShellOneClickAuth
+
+targets:
+  ZhuiShuShenQi:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: CoreShell
+        product: CoreShell
+      - package: CoreShellSensors
+        product: CoreShellSensors
+      - package: CoreShellUMeng
+        product: CoreShellUMeng
+      - package: CoreShellJPush
+        product: CoreShellJPush
+      - package: CoreShellWeChat
+        product: CoreShellWeChat
+      - package: CoreShellAlipay
+        product: CoreShellAlipay
+      - package: CoreShellOneClickAuth
+        product: CoreShellOneClickAuth
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.enterprise.zhuishushenqi
+        MARKETING_VERSION: "2.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: 追书神器
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+    info:
+      path: Sources/Info.plist
+      properties:
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+
+  ZhuiShuShenQiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: ZhuiShuShenQi
+      - package: CoreShell
+        product: CoreShellTesting
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
