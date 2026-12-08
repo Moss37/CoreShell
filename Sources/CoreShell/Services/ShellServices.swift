@@ -19,6 +19,7 @@ public final class ShellServices: @unchecked Sendable {
     @MainActor internal var analyticsProviders: [any ShellAnalyticsProvider] = []
     @MainActor internal var shareProviders: [any ShellShareProvider] = []
     @MainActor internal var pushProviders: [any ShellPushProvider] = []
+    @MainActor internal var crashProviders: [any ShellCrashProvider] = []
 
     public init(configProvider: @escaping @Sendable () -> ShellConfig? = { Shell.config }) {
         self.configProvider = configProvider
@@ -79,6 +80,7 @@ public final class ShellServices: @unchecked Sendable {
         analyticsProviders.removeAll()
         shareProviders.removeAll()
         pushProviders.removeAll()
+        crashProviders.removeAll()
         pendingDeviceToken = nil
         _isPrivacyAgreed = false
     }

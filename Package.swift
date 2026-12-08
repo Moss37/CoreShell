@@ -22,10 +22,14 @@ let package = Package(
             name: "CoreShell",
             path: "Sources/CoreShell",
             resources: [
-                .copy("Resources/PrivacyInfo.xcprivacy")
+                .copy("Resources/PrivacyInfo.xcprivacy"),
+                .process("Resources/Localizable.xcstrings")
             ],
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
+            ],
+            linkerSettings: [
+                .linkedLibrary("sqlite3")
             ]
         ),
         .target(

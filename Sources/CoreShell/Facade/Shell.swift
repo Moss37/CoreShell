@@ -36,6 +36,15 @@ public enum Shell {
     public static var launchScheduler: ShellLaunchScheduler { runtime.launchScheduler }
     public static var session: ShellSession { runtime.session }
     public static var config: ShellConfig? { runtime.config }
+    public static var featureFlags: ShellFeatureFlagService { runtime.featureFlags }
+    public static var tenants: ShellTenantManager { runtime.tenants }
+    public static var l10n: ShellLocalizationManager { runtime.localization }
+    public static var deferredDeepLink: ShellDeferredDeepLinkManager { runtime.deferredDeepLink }
+    public static var offlineQueue: ShellOfflineQueue { runtime.offlineQueue }
+    public static var foomDetector: ShellFOOMDetector { runtime.foomDetector }
+    public static var diagnostics: ShellMetricKitCollector { ShellMetricKitCollector.shared }
+    @MainActor public static var security: ShellSecurityGuard { ShellSecurityGuard.shared }
+    @MainActor public static var adaptiveRouter: ShellAdaptiveRouter { ShellAdaptiveRouter.shared }
 
     @MainActor
     internal static func bootstrap(with config: ShellConfig) {

@@ -23,6 +23,7 @@ public struct ShellWebConfig: Sendable {
     public var allowedHosts: Set<String>?
     public var customUserAgentSuffix: String?
     public var enablesInspectorInDebug: Bool
+    public var bridgePermissionPolicy: ShellJSBridgePermissionPolicy?
 
     public init(
         allowsBackForwardNavigationGestures: Bool = true,
@@ -31,7 +32,8 @@ public struct ShellWebConfig: Sendable {
         cacheMode: ShellWebCacheMode = .default,
         allowedHosts: Set<String>? = nil,
         customUserAgentSuffix: String? = nil,
-        enablesInspectorInDebug: Bool = true
+        enablesInspectorInDebug: Bool = true,
+        bridgePermissionPolicy: ShellJSBridgePermissionPolicy? = nil
     ) {
         self.allowsBackForwardNavigationGestures = allowsBackForwardNavigationGestures
         self.allowsInlineMediaPlayback = allowsInlineMediaPlayback
@@ -40,6 +42,7 @@ public struct ShellWebConfig: Sendable {
         self.allowedHosts = allowedHosts.map { Set($0.map { $0.lowercased() }) }
         self.customUserAgentSuffix = customUserAgentSuffix
         self.enablesInspectorInDebug = enablesInspectorInDebug
+        self.bridgePermissionPolicy = bridgePermissionPolicy
     }
 }
 
@@ -239,7 +242,7 @@ public final class ShellWebContainer: NSObject, WKNavigationDelegate, WKUIDelega
     /// 策略判定辅助（亦便于单元测试直接校验白名单与外部协议分流规则）
     public func evaluateNavigationPolicy(for url: URL) -> WKNavigationActionPolicy {
         let scheme = (url.scheme?.lowercased()).orEmpty
-        if scheme == "about" || scheme == "file" {
+        if scheme == "about" || scheme == "file" || scheme == "coreshell-offline" {
             return .allow
         }
         if scheme != "http" && scheme != "https" {
@@ -354,6 +357,16 @@ public final class ShellWebContainer: NSObject, WKNavigationDelegate, WKUIDelega
 
         let callbackID = body["callbackId"] as? String
         let params = (body["params"] as? [String: Any]).or([:])
+
+        if let policy = config.bridgePermissionPolicy {
+            let sourceHost = message.frameInfo.request.url?.host ?? webView.url?.host
+            guard policy.isActionAllowed(action, forHost: sourceHost) else {
+                if let callbackID {
+                    sendBridgeError(callbackID: callbackID, message: "Permission denied for action: \(action)")
+                }
+                return
+            }
+        }
 
         guard let handler = bridgeHandlers[action] else {
             if let callbackID {

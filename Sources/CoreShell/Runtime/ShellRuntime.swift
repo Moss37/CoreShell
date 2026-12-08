@@ -55,6 +55,12 @@ public final class ShellRuntime: @unchecked Sendable {
     private var _hasCustomTransfers: Bool
     private var _services: ShellServices
     private var _launchScheduler: ShellLaunchScheduler
+    private var _featureFlags: ShellFeatureFlagService
+    private var _tenants: ShellTenantManager
+    private var _localization: ShellLocalizationManager
+    private var _deferredDeepLink: ShellDeferredDeepLinkManager
+    private var _offlineQueue: ShellOfflineQueue
+    private var _foomDetector: ShellFOOMDetector
 
     public init(
         config: ShellConfig? = nil,
@@ -125,6 +131,12 @@ public final class ShellRuntime: @unchecked Sendable {
         self._hasCustomTransfers = (transfers != nil)
         self._services = services ?? ShellServices(configProvider: { nil })
         self._launchScheduler = ShellLaunchScheduler(kvStorage: kvStorage, logger: logger, clock: clock)
+        self._featureFlags = ShellFeatureFlagService(storage: kvStorage)
+        self._tenants = ShellTenantManager(storage: kvStorage, baseDirectory: resolvedRoot, eventBus: events)
+        self._localization = ShellLocalizationManager(storage: kvStorage, eventBus: events)
+        self._deferredDeepLink = ShellDeferredDeepLinkManager(storage: kvStorage, clock: clock)
+        self._offlineQueue = ShellOfflineQueue(storage: kvStorage)
+        self._foomDetector = ShellFOOMDetector(storage: kvStorage, clock: clock)
 
         if services == nil {
             self._services = ShellServices(configProvider: { [weak self] in self?.config })
@@ -149,6 +161,12 @@ public final class ShellRuntime: @unchecked Sendable {
     public var transfers: any ShellTransferService { lock.withLock { _transfers } }
     public var services: ShellServices { lock.withLock { _services } }
     public var launchScheduler: ShellLaunchScheduler { lock.withLock { _launchScheduler } }
+    public var featureFlags: ShellFeatureFlagService { lock.withLock { _featureFlags } }
+    public var tenants: ShellTenantManager { lock.withLock { _tenants } }
+    public var localization: ShellLocalizationManager { lock.withLock { _localization } }
+    public var deferredDeepLink: ShellDeferredDeepLinkManager { lock.withLock { _deferredDeepLink } }
+    public var offlineQueue: ShellOfflineQueue { lock.withLock { _offlineQueue } }
+    public var foomDetector: ShellFOOMDetector { lock.withLock { _foomDetector } }
 
     @MainActor
     public func bootstrap(with config: ShellConfig) {

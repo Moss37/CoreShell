@@ -1,0 +1,38 @@
+included:
+  - Sources
+  - Tests
+  - Apps
+
+excluded:
+  - .build
+  - Adapters/*/Vendor
+  - Apps/*/Vendor
+
+opt_in_rules:
+  - empty_count
+  - explicit_init
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - sorted_imports
+
+disabled_rules:
+  - line_length
+  - file_length
+  - type_body_length
+  - function_body_length
+  - cyclomatic_complexity
+  - trailing_comma
+
+identifier_name:
+  min_length:
+    warning: 1
+  excluded:
+    - id
+    - vc
+    - db
+    - kv
+    - ip
+    - rc
+    - x
+    - y

@@ -1,0 +1,43 @@
+name: CoreShell CI & DevSecOps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-coreshell:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16
+        run: sudo xcode-select -s /Applications/Xcode_16.app/Contents/Developer
+
+      - name: Verify Adapters & SDK Version Matrix
+        run: ./Scripts/verify-adapters.sh
+
+      - name: Run SwiftLint (if installed)
+        run: |
+          if command -v swiftlint >/dev/null 2>&1; then
+            swiftlint lint --strict
+          else
+            echo "swiftlint not installed; skipping"
+          fi
+
+      - name: Build & Test CoreShell (iOS Simulator)
+        run: |
+          xcodebuild test \
+            -scheme CoreShell-Package \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build XCFramework & Check Binary Size
+        run: |
+          ./Scripts/build-xcframework.sh
+          du -sh dist/CoreShell.xcframework || true
+
+      - name: Verify Public API / ABI Baseline
+        run: ./Scripts/check-abi-compat.sh
