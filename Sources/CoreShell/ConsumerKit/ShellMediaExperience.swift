@@ -426,8 +426,9 @@ public final class ShellCameraScannerViewController: UIViewController, AVCapture
         self.previewLayer = layer
         self.simulatorFallbackButton.isHidden = true
 
+        nonisolated(unsafe) let capturedSession = session
         DispatchQueue.global(qos: .userInitiated).async {
-            session.startRunning()
+            capturedSession.startRunning()
         }
     }
 

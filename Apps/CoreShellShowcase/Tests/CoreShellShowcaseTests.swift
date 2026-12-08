@@ -102,6 +102,18 @@ final class CoreShellShowcaseTests: XCTestCase {
         }
         XCTAssertNotNil(kitVC.posterPreview.image)
         XCTAssertTrue((kitVC.radStatusLabel.text ?? "").contains("SWR 发射序列"))
+
+        kitVC.runReviewPrompterDemo()
+        XCTAssertFalse((kitVC.growthStatusLabel.text ?? "").isEmpty)
+
+        let wfVC = ShowcaseWaterfallDemoViewController()
+        wfVC.loadViewIfNeeded()
+        XCTAssertEqual(wfVC.collectionView.numberOfItems(inSection: 0), 12)
+
+        let segVC = ShowcaseSegmentedDemoViewController()
+        segVC.loadViewIfNeeded()
+        segVC.pagerView.selectPage(at: 2, animated: false)
+        XCTAssertEqual(segVC.pagerView.selectedIndex, 2)
     }
 
     @MainActor

@@ -86,7 +86,13 @@ public final class ShowcaseConsumerKitViewController: UIViewController {
         let posterBtn = ShellButton("生成高清裂变分享海报（含二维码）", variant: .secondary)
         posterBtn.onTap { [weak self] in self?.runPosterDemo() }
 
-        card.contentStack.add([posterPreview, popupBtn, splashBtn, posterBtn])
+        let reviewBtn = ShellButton("模拟正向行为触发智能好评引导", variant: .secondary)
+        reviewBtn.onTap { [weak self] in self?.runReviewPrompterDemo() }
+
+        let iapBtn = ShellButton("刷新 StoreKit 2 会员权益快照", variant: .secondary)
+        iapBtn.onTap { [weak self] in self?.runIAPEntitlementsDemo() }
+
+        card.contentStack.add([posterPreview, popupBtn, splashBtn, posterBtn, reviewBtn, iapBtn])
         scroll.add(card)
     }
 
@@ -175,7 +181,17 @@ public final class ShowcaseConsumerKitViewController: UIViewController {
         let commentBtn = ShellButton("打开半屏多级评论抽屉", variant: .secondary)
         commentBtn.onTap { [weak self] in self?.presentCommentSheetDemo() }
 
-        card.contentStack.add([expandable, likeButton, photoBtn, commentBtn])
+        let waterfallBtn = ShellButton("打开双列瀑布流演示（ShellWaterfallLayout）", variant: .secondary)
+        waterfallBtn.onTap { [weak self] in
+            self?.navigationController?.pushViewController(ShowcaseWaterfallDemoViewController(), animated: true)
+        }
+
+        let segmentedBtn = ShellButton("打开分段多页联动演示（ShellSegmentedPagerView）", variant: .secondary)
+        segmentedBtn.onTap { [weak self] in
+            self?.navigationController?.pushViewController(ShowcaseSegmentedDemoViewController(), animated: true)
+        }
+
+        card.contentStack.add([expandable, likeButton, photoBtn, commentBtn, waterfallBtn, segmentedBtn])
         scroll.add(card)
     }
 
@@ -306,7 +322,10 @@ public final class ShowcaseConsumerKitViewController: UIViewController {
             )
         }
 
-        card.contentStack.add([title, loginBtn, coachBtn])
+        let privacyBtn = ShellButton("演示多版本隐私协议重签弹窗", variant: .secondary)
+        privacyBtn.onTap { [weak self] in self?.runPrivacyConsentDemo() }
+
+        card.contentStack.add([title, loginBtn, coachBtn, privacyBtn])
         scroll.add(card)
     }
 
@@ -362,7 +381,13 @@ public final class ShowcaseConsumerKitViewController: UIViewController {
             self?.present(UINavigationController(rootViewController: fb), animated: true)
         }
 
-        card.contentStack.add([miniAudioBar, scanBtn, searchBtn, cityBtn, feedbackBtn])
+        let cropBtn = ShellButton("打开圆形头像裁剪器（ShellImageCropper）", variant: .secondary)
+        cropBtn.onTap { [weak self] in self?.presentImageCropperDemo() }
+
+        let videoBtn = ShellButton("预览原生视频播放器控件（静音/倍速）", variant: .secondary)
+        videoBtn.onTap { [weak self] in self?.presentVideoPlayerDemo() }
+
+        card.contentStack.add([miniAudioBar, scanBtn, cropBtn, videoBtn, searchBtn, cityBtn, feedbackBtn])
         scroll.add(card)
     }
 
@@ -416,6 +441,77 @@ public final class ShowcaseConsumerKitViewController: UIViewController {
         }
     }
 
+
+    public func runReviewPrompterDemo() {
+        let prompter = ShellAppReviewPrompter(
+            config: ShellReviewPromptConfig(minPositiveEvents: 2, cooldownDays: 30),
+            storage: demoKV
+        )
+        let triggered = prompter.recordPositiveEvent(autoPrompt: false)
+        growthStatusLabel.text = triggered
+            ? "已达好评引导阈值（可拉起 SKStoreReviewController / AppStore.requestReview）"
+            : "已记录 1 次正向事件，再次点击将达到好评触发阈值"
+    }
+
+    public func runIAPEntitlementsDemo() {
+        Task { @MainActor [weak self] in
+            let entitlements = await ShellIAPStoreManager.shared.refreshCurrentEntitlements()
+            self?.growthStatusLabel.text = "StoreKit 2 当前已激活权益数：\(entitlements.count)"
+        }
+    }
+
+    public func runPrivacyConsentDemo() {
+        let mgr = ShellPrivacyConsentManager(storage: demoKV)
+        let policy = ShellPrivacyPolicyVersion(
+            version: "2.0.\(Int.random(in: 1...99))",
+            title: "隐私政策更新提示",
+            summary: "我们更新了数据安全与权限说明条款，同意后将自动激活三方合规服务总线。"
+        )
+        mgr.presentIfNeeded(policy: policy, from: self) {
+            Shell.hud.toast("已同意新版隐私协议", style: .success)
+        }
+    }
+
+    public func presentImageCropperDemo() {
+        let sample = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300)).image { ctx in
+            UIColor.systemIndigo.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
+            NSString(string: "Avatar").draw(
+                at: CGPoint(x: 130, y: 120),
+                withAttributes: [.font: UIFont.boldSystemFont(ofSize: 42), .foregroundColor: UIColor.white]
+            )
+        }
+        let cropper = ShellImageCropperViewController(image: sample, mode: .circle) { [weak self] cropped in
+            self?.posterPreview.image = cropped
+            self?.mediaStatusLabel.text = "圆形裁剪完成：\(Int(cropped.size.width))x\(Int(cropped.size.height))pt"
+        }
+        present(UINavigationController(rootViewController: cropper), animated: true)
+    }
+
+    public func presentVideoPlayerDemo() {
+        let vc = UIViewController()
+        vc.title = "原生视频播放器演示"
+        vc.view.backgroundColor = ShellColor.bgCanvas.uiColor
+        let playerView = ShellVideoPlayerView()
+        playerView.translatesAutoresizingMaskIntoConstraints = false
+        playerView.setRate(1.5)
+        vc.view.addSubview(playerView)
+        let info = ShellLabel(style: .caption, color: .textSecondary)
+        info.text = "ShellVideoPlayerView 已就绪（静音=\(playerView.isMuted)，倍速=\(playerView.playbackRate)x）"
+        info.textAlignment = .center
+        info.translatesAutoresizingMaskIntoConstraints = false
+        vc.view.addSubview(info)
+        NSLayoutConstraint.activate([
+            playerView.topAnchor.constraint(equalTo: vc.view.safeAreaLayoutGuide.topAnchor, constant: ShellMetrics.lg),
+            playerView.leadingAnchor.constraint(equalTo: vc.view.leadingAnchor, constant: ShellMetrics.lg),
+            playerView.trailingAnchor.constraint(equalTo: vc.view.trailingAnchor, constant: -ShellMetrics.lg),
+            playerView.heightAnchor.constraint(equalToConstant: 220),
+            info.topAnchor.constraint(equalTo: playerView.bottomAnchor, constant: ShellMetrics.md),
+            info.centerXAnchor.constraint(equalTo: vc.view.centerXAnchor)
+        ])
+        navigationController?.pushViewController(vc, animated: true)
+    }
+
     // MARK: - Helper
 
     private func makeCard(title: String, statusLabel: ShellLabel, initial: String) -> ShellCard {
@@ -427,5 +523,79 @@ public final class ShowcaseConsumerKitViewController: UIViewController {
         statusLabel.text = initial
         card.contentStack.add([header, statusLabel])
         return card
+    }
+}
+
+
+/// 双列瀑布流演示页（演示 ShellWaterfallLayout）
+@MainActor
+public final class ShowcaseWaterfallDemoViewController: UIViewController, UICollectionViewDataSource, ShellWaterfallLayoutDelegate {
+    private let heights: [CGFloat] = [140, 210, 175, 130, 230, 160, 190, 145, 220, 155, 185, 170]
+    private let palette: [UIColor] = [.systemIndigo, .systemTeal, .systemOrange, .systemPink, .systemPurple, .systemBlue]
+    public let layout = ShellWaterfallLayout()
+    public private(set) var collectionView: UICollectionView!
+
+    public override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "双列瀑布流演示"
+        view.backgroundColor = ShellColor.bgCanvas.uiColor
+        layout.delegate = self
+        layout.columnCount = 2
+
+        collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.backgroundColor = .clear
+        collectionView.dataSource = self
+        collectionView.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "WFCell")
+        view.addSubview(collectionView)
+        collectionView.shell.pinEdges(to: view.safeAreaLayoutGuide)
+    }
+
+    public func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        heights.count
+    }
+
+    public func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "WFCell", for: indexPath)
+        cell.contentView.backgroundColor = palette[indexPath.item % palette.count].withAlphaComponent(0.85)
+        cell.contentView.layer.cornerRadius = ShellMetrics.radiusMd
+        cell.contentView.subviews.forEach { $0.removeFromSuperview() }
+        let label = ShellLabel(style: .body, color: .textOnBrand)
+        label.text = "卡片 #\(indexPath.item + 1)\n高度 \(Int(heights[indexPath.item]))pt"
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        cell.contentView.addSubview(label)
+        label.shell.centerInSuperview()
+        return cell
+    }
+
+    public func waterfallLayout(_ layout: ShellWaterfallLayout, heightForItemAt indexPath: IndexPath, columnWidth: CGFloat) -> CGFloat {
+        heights[indexPath.item]
+    }
+}
+
+/// 分段多页联动演示页（演示 ShellSegmentedPagerView）
+@MainActor
+public final class ShowcaseSegmentedDemoViewController: UIViewController {
+    public let pagerView = ShellSegmentedPagerView()
+
+    public override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "分段多页联动演示"
+        view.backgroundColor = ShellColor.bgCanvas.uiColor
+        view.addSubview(pagerView)
+        pagerView.shell.pinEdges(to: view.safeAreaLayoutGuide)
+
+        let titles = ["推荐", "热门", "关注"]
+        let colors: [UIColor] = [.systemIndigo, .systemTeal, .systemOrange]
+        let pages = titles.enumerated().map { idx, name -> UIView in
+            let page = UIView()
+            page.backgroundColor = colors[idx].withAlphaComponent(0.12)
+            let label = ShellLabel(style: .title1, color: .textPrimary)
+            label.text = "「\(name)」频道内容页"
+            page.addSubview(label)
+            label.shell.centerInSuperview()
+            return page
+        }
+        pagerView.configure(titles: titles, pages: pages)
     }
 }
