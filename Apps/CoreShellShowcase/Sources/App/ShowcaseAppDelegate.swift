@@ -3,6 +3,14 @@ import UIKit
 
 @main
 final class ShowcaseAppDelegate: ShellAppDelegate {
+    override func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        ShowcaseNotificationCenterDelegate.shared.installIfNeeded()
+        return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    }
+
     override func configureShell() -> ShellConfig {
         ShellConfig(
             appName: "CoreShell Showcase",

@@ -2,6 +2,54 @@ import CoreShell
 import UIKit
 import UserNotifications
 
+/// 负责在前台展示本地/远程通知横幅与提示音，并响应通知点击事件
+/// iOS 默认在前台静默拦截通知，必须注册 UNUserNotificationCenterDelegate 并在 willPresent 返回展示选项
+public final class ShowcaseNotificationCenterDelegate: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
+    public static let shared = ShowcaseNotificationCenterDelegate()
+
+    private override init() {
+        super.init()
+    }
+
+    /// 安装为系统通知中心代理（仅在 .app 宿主环境且尚未设置代理时生效）
+    public func installIfNeeded() {
+        guard Bundle.main.bundleURL.pathExtension == "app" else { return }
+        let center = UNUserNotificationCenter.current()
+        if center.delegate == nil {
+            center.delegate = self
+        }
+    }
+
+    /// 根据通知内容计算前台展示选项（便于单元测试直接验证）
+    public func presentationOptions(for content: UNNotificationContent) -> UNNotificationPresentationOptions {
+        var options: UNNotificationPresentationOptions = [.banner, .list, .badge]
+        if content.sound != nil {
+            options.insert(.sound)
+        }
+        return options
+    }
+
+    public func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler(presentationOptions(for: notification.request.content))
+    }
+
+    public func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let title = response.notification.request.content.title
+        Task { @MainActor in
+            Shell.hud.toast("已点击通知：\(title)", style: .info)
+        }
+        completionHandler()
+    }
+}
+
 /// 应用内通知偏好设置模型（通过 ShellKVStorage 本地持久化）
 public struct ShowcaseNotificationPreferences: Codable, Equatable, Sendable {
     public var receiveNewMessage: Bool
@@ -30,7 +78,7 @@ public struct ShowcaseNotificationPreferences: Codable, Equatable, Sendable {
 /// 通知设置页：
 /// 1) 实时展示 iOS 系统通知授权状态及细粒度能力（横幅/提示音/角标），支持一键申请权限或跳转系统设置，并在返回前台时自动刷新
 /// 2) 管理应用内通知偏好开关并持久化至 ShellKVStorage
-/// 3) 支持发送本地测试通知与一键恢复默认设置
+/// 3) 支持发送本地测试通知（含前台弹窗代理）与一键恢复默认设置
 @MainActor
 public final class ShowcaseNotificationSettingsViewController: UIViewController {
     public static let preferencesStorageKey = "showcase.notification.preferences"
@@ -59,6 +107,7 @@ public final class ShowcaseNotificationSettingsViewController: UIViewController 
     public override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = ShellColor.bgCanvas.uiColor
+        ShowcaseNotificationCenterDelegate.shared.installIfNeeded()
 
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             title: "系统设置",
@@ -137,6 +186,8 @@ public final class ShowcaseNotificationSettingsViewController: UIViewController 
     private func sendLocalTestNotification() {
         Task { @MainActor [weak self] in
             guard let self else { return }
+            ShowcaseNotificationCenterDelegate.shared.installIfNeeded()
+
             let status = await ShellPermission.ensure(
                 .notifications,
                 rationaleTitle: "开启消息通知",
@@ -144,7 +195,8 @@ public final class ShowcaseNotificationSettingsViewController: UIViewController 
                 deniedMessage: "请先在系统设置中开启通知权限，再发送测试通知。",
                 from: self
             )
-            self.notificationDetails = await ShellPermission.notificationDetails()
+            let details = await ShellPermission.notificationDetails()
+            self.notificationDetails = details
             self.renderTable()
 
             guard status.isGranted else {
@@ -170,7 +222,11 @@ public final class ShowcaseNotificationSettingsViewController: UIViewController 
 
             do {
                 try await UNUserNotificationCenter.current().add(request)
-                Shell.hud.toast("已预约测试通知（1 秒后送达）", style: .success)
+                if !details.alertEnabled {
+                    Shell.hud.toast("已发送测试通知，但系统「横幅提醒」未开启，请前往系统设置开启", style: .warning)
+                } else {
+                    Shell.hud.toast("已预约测试通知（1 秒后弹出）", style: .success)
+                }
             } catch {
                 Shell.hud.toast("测试通知发送失败：\(error.localizedDescription)", style: .error)
             }

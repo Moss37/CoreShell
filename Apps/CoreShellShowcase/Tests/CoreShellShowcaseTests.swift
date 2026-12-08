@@ -1,5 +1,6 @@
 import CoreShell
 @testable import CoreShellShowcase
+import UserNotifications
 import XCTest
 
 final class CoreShellShowcaseTests: XCTestCase {
@@ -83,7 +84,18 @@ final class CoreShellShowcaseTests: XCTestCase {
         XCTAssertEqual(nav.viewControllers.count, 2)
         XCTAssertTrue(nav.topViewController is ShowcaseNotificationSettingsViewController)
 
-        // 2) 验证通知设置页分组渲染与本地偏好持久化
+        // 2) 验证前台通知展示选项包含横幅/列表/角标及按需声音
+        let withSound = UNMutableNotificationContent()
+        withSound.sound = .default
+        let soundOptions = ShowcaseNotificationCenterDelegate.shared.presentationOptions(for: withSound)
+        XCTAssertTrue(soundOptions.contains([.banner, .list, .badge, .sound]))
+
+        let silentContent = UNMutableNotificationContent()
+        let silentOptions = ShowcaseNotificationCenterDelegate.shared.presentationOptions(for: silentContent)
+        XCTAssertTrue(silentOptions.contains([.banner, .list, .badge]))
+        XCTAssertFalse(silentOptions.contains(.sound))
+
+        // 3) 验证通知设置页分组渲染与本地偏好持久化
         let suiteName = "com.enterprise.coreshell.showcase.notification.tests.\(UUID().uuidString)"
         let storage = UserDefaultsKVStorage(suiteName: suiteName)
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
