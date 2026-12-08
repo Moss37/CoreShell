@@ -8,6 +8,12 @@ final class ShowcaseAppDelegate: ShellAppDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         ShowcaseNotificationCenterDelegate.shared.installIfNeeded()
+        #if DEBUG
+        ShellDebugHub.shared.configure(
+            nodeSelector: nil,
+            fallbackBaseURL: URL(string: "https://api.coreshell.dev")!
+        )
+        #endif
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
     }
 

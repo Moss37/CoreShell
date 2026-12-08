@@ -126,6 +126,28 @@ final class CoreShellShowcaseTests: XCTestCase {
     }
 
     @MainActor
+    func testDebugShortcutPresentsDebugHub() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let homeVC = ShowcaseHomeViewController()
+        let nav = UINavigationController(rootViewController: homeVC)
+        window.rootViewController = nav
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+
+        if let debugItem = homeVC.shortcutGrid.items.first(where: { $0.id == "debug" }) {
+            homeVC.shortcutGrid.onSelect?(debugItem)
+        } else {
+            XCTFail("Expected debug shortcut item to exist")
+        }
+
+        #if DEBUG
+        let presentedNav = homeVC.presentedViewController as? UINavigationController
+        XCTAssertNotNil(presentedNav, "Clicking debug shortcut should present ShellDebugHub")
+        XCTAssertTrue(presentedNav?.topViewController is ShellDebugHubViewController)
+        #endif
+    }
+
+    @MainActor
     func testPagedListFooterExactAlignmentAndVisibleLoadingAnimationAcrossPages() async {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         let pagedVC = ShowcasePagedListViewController()

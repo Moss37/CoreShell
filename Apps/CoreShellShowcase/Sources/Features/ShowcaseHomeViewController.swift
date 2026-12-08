@@ -168,6 +168,18 @@ public final class ShowcaseHomeViewController: UIViewController {
         }
     }
 
+    public func openDebugPanel(animated: Bool = true) {
+        #if DEBUG
+        if ShellDebugHub.shared.present(from: self, animated: animated) {
+            return
+        }
+        #endif
+        ShellDebugPanel.shared.present(from: self)
+        if presentedViewController == nil {
+            Shell.hud.toast("当前环境未开启调试面板", style: .warning)
+        }
+    }
+
     private func handleShortcut(_ id: String) {
         switch id {
         case "toast":
@@ -180,7 +192,7 @@ public final class ShowcaseHomeViewController: UIViewController {
             let next = !(themeToggleRow.toggleControl?.isOn ?? false)
             themeToggleRow.setToggleOn(next, animated: true, notify: true)
         case "debug":
-            Shell.hud.toast("调试面板可在摇一摇或 ShellDebugHub 中唤起", style: .info)
+            openDebugPanel()
         default:
             break
         }
