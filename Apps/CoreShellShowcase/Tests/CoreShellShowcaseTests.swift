@@ -73,6 +73,47 @@ final class CoreShellShowcaseTests: XCTestCase {
     }
 
     @MainActor
+    func testNotificationSettingsNavigationAndPreferencesPersistence() {
+        // 1) 点击首页「通知设置」应 push 到通知设置页，而非仅弹出 Toast
+        let homeVC = ShowcaseHomeViewController()
+        let nav = UINavigationController(rootViewController: homeVC)
+        homeVC.loadViewIfNeeded()
+        homeVC.notificationRow.triggerRowTap()
+
+        XCTAssertEqual(nav.viewControllers.count, 2)
+        XCTAssertTrue(nav.topViewController is ShowcaseNotificationSettingsViewController)
+
+        // 2) 验证通知设置页分组渲染与本地偏好持久化
+        let suiteName = "com.enterprise.coreshell.showcase.notification.tests.\(UUID().uuidString)"
+        let storage = UserDefaultsKVStorage(suiteName: suiteName)
+        defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
+
+        let settingsVC = ShowcaseNotificationSettingsViewController(kvStorage: storage)
+        settingsVC.loadViewIfNeeded()
+        XCTAssertEqual(settingsVC.staticTable.sections.count, 3)
+        XCTAssertEqual(settingsVC.preferences, .defaultValue)
+
+        settingsVC.updatePreferences {
+            $0.receiveNewMessage = false
+            $0.quietHoursEnabled = true
+            $0.promotionEnabled = false
+        }
+
+        let reloadedVC = ShowcaseNotificationSettingsViewController(kvStorage: storage)
+        XCTAssertFalse(reloadedVC.preferences.receiveNewMessage)
+        XCTAssertTrue(reloadedVC.preferences.quietHoursEnabled)
+        XCTAssertFalse(reloadedVC.preferences.promotionEnabled)
+
+        reloadedVC.loadViewIfNeeded()
+        reloadedVC.resetPreferences()
+        XCTAssertEqual(reloadedVC.preferences, .defaultValue)
+        XCTAssertEqual(
+            storage.get(ShowcaseNotificationPreferences.self, forKey: ShowcaseNotificationSettingsViewController.preferencesStorageKey),
+            .defaultValue
+        )
+    }
+
+    @MainActor
     func testPagedListFooterExactAlignmentAndVisibleLoadingAnimationAcrossPages() async {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         let pagedVC = ShowcasePagedListViewController()

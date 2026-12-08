@@ -16,6 +16,7 @@ public final class ShowcaseHomeViewController: UIViewController {
     public private(set) var checkmarkRow: ShellListRow!
 
     private var isCheckSelected = true
+    private var notificationPermissionObservation: ShellPermissionObservation?
 
     public override func viewDidLoad() {
         super.viewDidLoad()
@@ -27,6 +28,12 @@ public final class ShowcaseHomeViewController: UIViewController {
 
         setupBannerAndShortcuts()
         setupRowsShowcase()
+        observeNotificationPermissionStatus()
+    }
+
+    public override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshNotificationStatus()
     }
 
     private func setupBannerAndShortcuts() {
@@ -58,14 +65,14 @@ public final class ShowcaseHomeViewController: UIViewController {
         }
         scrollStack.add(sectionHeader)
 
-        // 1) 默认接入：通知设置
+        // 1) 默认接入：通知设置（展示系统权限状态并进入通知设置页）
         notificationRow = ShellListRow(
             title: "通知设置",
-            subtitle: "默认样式：仅填内容、图标与点击回调",
+            subtitle: "管理系统通知权限、应用内消息偏好与免打扰",
             leading: .symbol("bell.badge"),
             accessory: .disclosure
-        ) {
-            Shell.hud.toast("进入通知设置", style: .info)
+        ) { [weak self] in
+            self?.openNotificationSettings()
         }
 
         // 2) 设置开关行
@@ -120,6 +127,45 @@ public final class ShowcaseHomeViewController: UIViewController {
         let rowsContainer = ShellStack(axis: .vertical, spacing: 0)
         rowsContainer.add([notificationRow, themeToggleRow, expiringMessageRow, unreadMessageRow, checkmarkRow])
         scrollStack.add(rowsContainer)
+    }
+
+    public func openNotificationSettings() {
+        let settingsVC = ShowcaseNotificationSettingsViewController()
+        if let navigationController {
+            navigationController.pushViewController(settingsVC, animated: true)
+            return
+        }
+        if let url = URL(string: "coreshell:///showcase/settings/notifications"),
+           Shell.router.open(url: url, style: .push) {
+            return
+        }
+        present(UINavigationController(rootViewController: settingsVC), animated: true)
+    }
+
+    public func refreshNotificationStatus() {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let status = await ShellPermission.status(for: .notifications)
+            let statusText: String
+            switch status {
+            case .authorized, .limited:
+                statusText = "已开启"
+            case .notDetermined:
+                statusText = "未设置"
+            case .denied, .restricted:
+                statusText = "已关闭"
+            case .unavailable:
+                statusText = "不可用"
+            }
+            self.notificationRow.valueLabel.text = statusText
+            self.notificationRow.valueLabel.isHidden = false
+        }
+    }
+
+    private func observeNotificationPermissionStatus() {
+        notificationPermissionObservation = ShellPermission.observeStatusChanges(for: [.notifications]) { [weak self] _, _, _ in
+            self?.refreshNotificationStatus()
+        }
     }
 
     private func handleShortcut(_ id: String) {

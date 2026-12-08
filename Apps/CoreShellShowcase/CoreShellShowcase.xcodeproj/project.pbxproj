@@ -15,6 +15,7 @@
 		8C99729618EC4F31897FC584 /* ShowcasePagedListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E719302C0911ED6B69BA713E /* ShowcasePagedListViewController.swift */; };
 		8FE5C74EC21129AFE43CBC30 /* ShowcaseInfraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60E7DFA2AC5449DF5234DB0 /* ShowcaseInfraViewController.swift */; };
 		FFB0DEADB64EA9198B3A3209 /* ShowcaseHomeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9CA38E4F26C38598599D728 /* ShowcaseHomeViewController.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* ShowcaseNotificationSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* ShowcaseNotificationSettingsViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,6 +39,7 @@
 		C60E7DFA2AC5449DF5234DB0 /* ShowcaseInfraViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowcaseInfraViewController.swift; sourceTree = "<group>"; };
 		E719302C0911ED6B69BA713E /* ShowcasePagedListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowcasePagedListViewController.swift; sourceTree = "<group>"; };
 		F9CA38E4F26C38598599D728 /* ShowcaseHomeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowcaseHomeViewController.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* ShowcaseNotificationSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowcaseNotificationSettingsViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +86,7 @@
 				AA053E504BC9B12ACEFEA132 /* ShowcaseChatAndMediaViewController.swift */,
 				F9CA38E4F26C38598599D728 /* ShowcaseHomeViewController.swift */,
 				C60E7DFA2AC5449DF5234DB0 /* ShowcaseInfraViewController.swift */,
+				B2C3D4E5F60718293A4B5C6D /* ShowcaseNotificationSettingsViewController.swift */,
 				E719302C0911ED6B69BA713E /* ShowcasePagedListViewController.swift */,
 			);
 			path = Features;
@@ -217,6 +220,7 @@
 				4E03D82C49E343C39D380F7F /* ShowcaseChatAndMediaViewController.swift in Sources */,
 				FFB0DEADB64EA9198B3A3209 /* ShowcaseHomeViewController.swift in Sources */,
 				8FE5C74EC21129AFE43CBC30 /* ShowcaseInfraViewController.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* ShowcaseNotificationSettingsViewController.swift in Sources */,
 				8C99729618EC4F31897FC584 /* ShowcasePagedListViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

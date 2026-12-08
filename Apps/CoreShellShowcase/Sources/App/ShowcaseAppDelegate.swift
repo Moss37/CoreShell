@@ -34,6 +34,9 @@ struct ShowcaseModule: ShellModule {
             let id = ctx.pathParameters["id"] ?? "unknown"
             return ShowcaseRouteDetailViewController(itemID: id)
         }
+        router.register(pattern: "/showcase/settings/notifications") { _ in
+            ShowcaseNotificationSettingsViewController()
+        }
     }
 }
 
