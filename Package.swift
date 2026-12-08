@@ -13,6 +13,10 @@ let package = Package(
             targets: ["CoreShell"]
         ),
         .library(
+            name: "CoreShellConsumerKit",
+            targets: ["CoreShellConsumerKit"]
+        ),
+        .library(
             name: "CoreShellTesting",
             targets: ["CoreShellTesting"]
         )
@@ -33,6 +37,14 @@ let package = Package(
             ]
         ),
         .target(
+            name: "CoreShellConsumerKit",
+            dependencies: ["CoreShell"],
+            path: "Sources/CoreShellConsumerKit",
+            swiftSettings: [
+                .enableUpcomingFeature("StrictConcurrency")
+            ]
+        ),
+        .target(
             name: "CoreShellTesting",
             dependencies: ["CoreShell"],
             path: "Sources/CoreShellTesting",
@@ -44,6 +56,14 @@ let package = Package(
             name: "CoreShellTests",
             dependencies: ["CoreShell", "CoreShellTesting"],
             path: "Tests/CoreShellTests",
+            swiftSettings: [
+                .enableUpcomingFeature("StrictConcurrency")
+            ]
+        ),
+        .testTarget(
+            name: "CoreShellConsumerKitTests",
+            dependencies: ["CoreShell", "CoreShellConsumerKit", "CoreShellTesting"],
+            path: "Tests/CoreShellConsumerKitTests",
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
             ]

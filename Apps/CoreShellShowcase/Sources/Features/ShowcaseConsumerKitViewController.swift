@@ -1,4 +1,5 @@
 import CoreShell
+import CoreShellConsumerKit
 import UIKit
 
 /// C 端用户应用通用组件与业务逻辑全家桶交互演示页（覆盖 8 大场景域全部新增能力）

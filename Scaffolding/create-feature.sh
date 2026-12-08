@@ -17,6 +17,7 @@ mkdir -p "$OUT"
 
 cat > "$OUT/${FEATURE}ViewController.swift" <<EOF
 import CoreShell
+import CoreShellConsumerKit
 import UIKit
 
 public struct ${FEATURE}State: Equatable, Sendable {

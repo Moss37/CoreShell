@@ -1,4 +1,5 @@
 import CoreShell
+import CoreShellConsumerKit
 @testable import CoreShellShowcase
 import UserNotifications
 import XCTest

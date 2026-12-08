@@ -1,4 +1,5 @@
 import CoreShell
+import CoreShellConsumerKit
 import UIKit
 import UserNotifications
 

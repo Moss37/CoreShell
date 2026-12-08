@@ -12,6 +12,7 @@
 		4FBB2A009B7BA520CFDCCF4F /* ShowcaseAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDD74C854AA329F32F5D1E5 /* ShowcaseAppDelegate.swift */; };
 		7EE25508F96ED9A7D7011F22 /* CoreShellShowcaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30A5A98E27E43352892AE48F /* CoreShellShowcaseTests.swift */; };
 		8323F6D126411BE371B67F60 /* CoreShell in Frameworks */ = {isa = PBXBuildFile; productRef = D20893045E5F459EE1243664 /* CoreShell */; };
+		AA11BB22CC33DD44EE55FF66 /* CoreShellConsumerKit in Frameworks */ = {isa = PBXBuildFile; productRef = BB22CC33DD44EE55FF66AA11 /* CoreShellConsumerKit */; };
 		8C99729618EC4F31897FC584 /* ShowcasePagedListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E719302C0911ED6B69BA713E /* ShowcasePagedListViewController.swift */; };
 		8FE5C74EC21129AFE43CBC30 /* ShowcaseInfraViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60E7DFA2AC5449DF5234DB0 /* ShowcaseInfraViewController.swift */; };
 		FFB0DEADB64EA9198B3A3209 /* ShowcaseHomeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9CA38E4F26C38598599D728 /* ShowcaseHomeViewController.swift */; };
@@ -60,6 +61,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8323F6D126411BE371B67F60 /* CoreShell in Frameworks */,
+				AA11BB22CC33DD44EE55FF66 /* CoreShellConsumerKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -150,6 +152,7 @@
 			name = CoreShellShowcase;
 			packageProductDependencies = (
 				D20893045E5F459EE1243664 /* CoreShell */,
+				BB22CC33DD44EE55FF66AA11 /* CoreShellConsumerKit */,
 			);
 			productName = CoreShellShowcase;
 			productReference = 2D1F9493571A042FDC9607F8 /* CoreShellShowcase.app */;
@@ -504,6 +507,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2D2B0CA663ED7D5ACFEE5AB1 /* XCLocalSwiftPackageReference "../.." */;
 			productName = CoreShell;
+		};
+		BB22CC33DD44EE55FF66AA11 /* CoreShellConsumerKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2D2B0CA663ED7D5ACFEE5AB1 /* XCLocalSwiftPackageReference "../.." */;
+			productName = CoreShellConsumerKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
