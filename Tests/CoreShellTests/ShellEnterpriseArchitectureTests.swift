@@ -21,7 +21,8 @@ private final class MockCrashProvider: ShellCrashProvider, @unchecked Sendable {
 
 private struct FixedClock: ShellClock {
     let current: Date
-    func now() -> Date { current }
+    var now: Date { current }
+    func sleep(seconds: TimeInterval) async throws {}
 }
 
 private struct RejectAllVerifier: ShellRemoteConfigVerifier {

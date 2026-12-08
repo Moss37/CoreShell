@@ -79,7 +79,7 @@ public final class ShellDeferredDeepLinkManager: @unchecked Sendable {
     /// 捕获并暂存外部深链（自动解析 UTM / 邀请码归因并设置 TTL）
     @discardableResult
     public func capture(url: URL, ttlSeconds: TimeInterval? = nil) -> ShellDeferredDeepLinkRecord {
-        let now = clock.now()
+        let now = clock.now
         let record = ShellDeferredDeepLinkRecord(
             url: url,
             attribution: ShellAttributionPayload.parse(from: url),
@@ -95,7 +95,7 @@ public final class ShellDeferredDeepLinkManager: @unchecked Sendable {
         guard let record = storage.get(ShellDeferredDeepLinkRecord.self, forKey: Self.storageKey) else {
             return nil
         }
-        if record.expiresAt <= clock.now() {
+        if record.expiresAt <= clock.now {
             storage.remove(forKey: Self.storageKey)
             return nil
         }

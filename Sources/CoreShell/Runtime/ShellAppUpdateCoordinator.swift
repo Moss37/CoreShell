@@ -100,7 +100,7 @@ public final class ShellAppUpdateCoordinator {
 
         case let .optional(latestVersion, title, message, storeURL, remindIntervalDays):
             guard currentVersion < latestVersion else { return .none }
-            let now = clock.now()
+            let now = clock.now
             if let lastRemind = storage.get(Date.self, forKey: Self.lastOptionalRemindKey) {
                 let interval = TimeInterval(max(0, remindIntervalDays)) * 86_400
                 if now.timeIntervalSince(lastRemind) < interval {
@@ -194,7 +194,7 @@ public final class ShellMaintenanceViewController: UIViewController {
         stack.add([icon, titleLabel, messageLabel])
 
         if let estimatedRecoveryText, !estimatedRecoveryText.isEmpty {
-            let recoveryLabel = ShellLabel(style: .caption, color: .textTertiary)
+            let recoveryLabel = ShellLabel(style: .caption, color: .textSecondary)
             recoveryLabel.text = "预计恢复时间：\(estimatedRecoveryText)"
             recoveryLabel.textAlignment = .center
             stack.add(recoveryLabel)

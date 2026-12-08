@@ -215,7 +215,7 @@ public final class ShellFOOMDetector: @unchecked Sendable {
            previous.osVersion == osVersion {
             detectedReport = ShellDiagnosticReport(
                 kind: .foregroundOOM,
-                timestamp: clock.now(),
+                timestamp: clock.now,
                 summary: "Suspected Foreground OOM (app=\(appVersion), os=\(osVersion), memoryWarnings=\(previous.memoryWarningCount))",
                 metadata: [
                     "appVersion": previous.appVersion,
@@ -231,7 +231,7 @@ public final class ShellFOOMDetector: @unchecked Sendable {
             wasInForeground: true,
             didTerminateCleanly: false,
             memoryWarningCount: 0,
-            lastHeartbeat: clock.now()
+            lastHeartbeat: clock.now
         )
         lock.withLock { currentMarker = fresh }
         storage.set(fresh, forKey: Self.storageKey)
@@ -241,21 +241,21 @@ public final class ShellFOOMDetector: @unchecked Sendable {
     public func markDidEnterBackground() {
         updateCurrent { marker in
             marker.wasInForeground = false
-            marker.lastHeartbeat = clock.now()
+            marker.lastHeartbeat = clock.now
         }
     }
 
     public func markWillEnterForeground() {
         updateCurrent { marker in
             marker.wasInForeground = true
-            marker.lastHeartbeat = clock.now()
+            marker.lastHeartbeat = clock.now
         }
     }
 
     public func markMemoryWarningReceived() {
         updateCurrent { marker in
             marker.memoryWarningCount += 1
-            marker.lastHeartbeat = clock.now()
+            marker.lastHeartbeat = clock.now
         }
     }
 
@@ -263,7 +263,7 @@ public final class ShellFOOMDetector: @unchecked Sendable {
         updateCurrent { marker in
             marker.didTerminateCleanly = true
             marker.wasInForeground = false
-            marker.lastHeartbeat = clock.now()
+            marker.lastHeartbeat = clock.now
         }
     }
 

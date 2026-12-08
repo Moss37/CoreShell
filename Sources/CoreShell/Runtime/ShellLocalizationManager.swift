@@ -83,11 +83,14 @@ public final class ShellLocalizationManager: @unchecked Sendable {
 
         let rtl = language.isRightToLeft
         UIView.appearance().semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
-        eventBus.publish(ShellLanguageDidChangeEvent(
-            previousLanguage: previous,
-            currentLanguage: language,
-            isRightToLeft: rtl
-        ))
+        let bus = eventBus
+        Task {
+            await bus.publish(ShellLanguageDidChangeEvent(
+                previousLanguage: previous,
+                currentLanguage: language,
+                isRightToLeft: rtl
+            ))
+        }
     }
 
     /// 注入远程或业务动态多语言文案包（支持免发版热更新文案）

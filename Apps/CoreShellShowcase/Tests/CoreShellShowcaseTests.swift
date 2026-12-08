@@ -6,11 +6,11 @@ import XCTest
 final class CoreShellShowcaseTests: XCTestCase {
 
     @MainActor
-    func testAllFourShowcaseTabsInstantiateAndCoreFlowsWork() async {
-        // 1) 主 TabBar 4 个 Tab 完整装配
+    func testAllFiveShowcaseTabsInstantiateAndCoreFlowsWork() async {
+        // 1) 主 TabBar 5 个 Tab 完整装配
         let tabBar = ShowcaseTabBarController()
         tabBar.loadViewIfNeeded()
-        XCTAssertEqual(tabBar.viewControllers?.count, 4)
+        XCTAssertEqual(tabBar.viewControllers?.count, 5)
 
         // 2) Tab 1：首页组件（轮播、金刚位、区块标题、默认/开关/消息/勾选列表行）
         let homeVC = ShowcaseHomeViewController()
@@ -44,7 +44,12 @@ final class CoreShellShowcaseTests: XCTestCase {
         infraVC.loadViewIfNeeded()
         XCTAssertNotNil(infraVC.view)
 
-        // 6) 仿微信自定义相册与相机控制器初始化检查
+        // 6) Tab 5：企业底座实验室
+        let enterpriseVC = ShowcaseEnterpriseLabViewController(suiteName: "coreshell.showcase.ent.smoke.\(UUID().uuidString)")
+        enterpriseVC.loadViewIfNeeded()
+        XCTAssertNotNil(enterpriseVC.view)
+
+        // 7) 仿微信自定义相册与相机控制器初始化检查
         let albumVC = ShellWeChatAlbumPickerViewController(rules: .mixed(maxTotal: 9)) { _ in }
         albumVC.loadViewIfNeeded()
         XCTAssertNotNil(albumVC.view)
@@ -52,7 +57,7 @@ final class CoreShellShowcaseTests: XCTestCase {
         let cameraVC = ShellWeChatCameraViewController(mode: .photoAndVideo) { _ in }
         XCTAssertEqual(cameraVC.modalPresentationStyle, .fullScreen)
 
-        // 7) 仿微信文件选择器：搜索、分类筛选、多选上限校验
+        // 8) 仿微信文件选择器：搜索、分类筛选、多选上限校验
         let f1 = ShellPickedFile(id: "f1", fileURL: URL(fileURLWithPath: "/tmp/a.pdf"), fileName: "架构设计.pdf", fileSizeBytes: 1024 * 1024)
         let f2 = ShellPickedFile(id: "f2", fileURL: URL(fileURLWithPath: "/tmp/b.xlsx"), fileName: "统计表.xlsx", fileSizeBytes: 512 * 1024)
         let f3 = ShellPickedFile(id: "f3", fileURL: URL(fileURLWithPath: "/tmp/c.zip"), fileName: "压缩包.zip", fileSizeBytes: 2048 * 1024)
@@ -71,6 +76,52 @@ final class CoreShellShowcaseTests: XCTestCase {
         XCTAssertTrue(filePicker.toggleSelection(for: f2))
         XCTAssertFalse(filePicker.toggleSelection(for: f3))
         XCTAssertEqual(filePicker.selectedFiles.count, 2)
+    }
+
+    @MainActor
+    func testEnterpriseLabAllDemoFlowsExecuteCleanly() async {
+        let suite = "com.enterprise.coreshell.showcase.enterprise_lab.test.\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+
+        let labVC = ShowcaseEnterpriseLabViewController(suiteName: suite)
+        labVC.loadViewIfNeeded()
+
+        labVC.runDiagnosticsDemo()
+        XCTAssertTrue((labVC.diagnosticsLabel.text ?? "").contains("foregroundOOM"))
+
+        labVC.runFeatureFlagsDemo()
+        XCTAssertTrue((labVC.featureFlagsLabel.text ?? "").contains("远程灰度标题 v3"))
+        labVC.toggleFeatureFlagOverride()
+        XCTAssertTrue((labVC.featureFlagsLabel.text ?? "").contains("false"))
+
+        labVC.runSecurityDemo()
+        XCTAssertTrue((labVC.securityLabel.text ?? "").contains("命中"))
+
+        labVC.runUpdateAndMigrationDemo()
+        labVC.runDatabaseDemo()
+        labVC.runRealtimeAndOutboxDemo()
+
+        let deadline = Date().addingTimeInterval(2.0)
+        while Date() < deadline {
+            let dbDone = (labVC.databaseLabel.text ?? "").contains("FTS5 命中：1")
+            let rtDone = (labVC.realtimeLabel.text ?? "").contains("Enterprise Ready")
+            let upDone = (labVC.updateLabel.text ?? "").contains("1.5.0 -> 2.0.0")
+            if dbDone && rtDone && upDone { break }
+            try? await Task.sleep(nanoseconds: 15_000_000)
+        }
+        XCTAssertTrue((labVC.databaseLabel.text ?? "").contains("FTS5 命中：1"))
+        XCTAssertTrue((labVC.realtimeLabel.text ?? "").contains("Enterprise Ready"))
+        XCTAssertTrue((labVC.updateLabel.text ?? "").contains("1.5.0 -> 2.0.0"))
+
+        labVC.toggleTenantDemo()
+        XCTAssertTrue((labVC.tenantL10nLabel.text ?? "").contains("贝塔集团"))
+        labVC.cycleLanguageDemo()
+        XCTAssertTrue((labVC.tenantL10nLabel.text ?? "").contains("Welcome"))
+
+        labVC.runHybridAndAuditDemo()
+        XCTAssertTrue((labVC.hybridAdaptiveLabel.text ?? "").contains("企业域名放行=true"))
+        labVC.runDeferredDeepLinkDemo()
+        XCTAssertTrue((labVC.hybridAdaptiveLabel.text ?? "").contains("ENT2026"))
     }
 
     @MainActor

@@ -51,6 +51,9 @@ struct ShowcaseModule: ShellModule {
         router.register(pattern: "/showcase/settings/notifications") { _ in
             ShowcaseNotificationSettingsViewController()
         }
+        router.register(pattern: "/showcase/enterprise") { _ in
+            ShowcaseEnterpriseLabViewController()
+        }
     }
 }
 
@@ -64,7 +67,7 @@ struct ShowcaseWarmupTask: ShellLaunchTask {
     }
 }
 
-/// CoreShell 全功能演示主框架（4 Tab：首页组件 / 分页查询 / 聊天媒体 / 架构存储）
+/// CoreShell 全功能演示主框架（5 Tab：首页组件 / 分页查询 / 聊天媒体 / 架构存储 / 企业底座）
 @MainActor
 public final class ShowcaseTabBarController: UITabBarController {
     public override func viewDidLoad() {
@@ -81,7 +84,10 @@ public final class ShowcaseTabBarController: UITabBarController {
         let infra = UINavigationController(rootViewController: ShowcaseInfraViewController())
         infra.tabBarItem = UITabBarItem(title: "架构存储", image: UIImage(systemName: "cpu"), selectedImage: UIImage(systemName: "cpu.fill"))
 
-        viewControllers = [home, paged, chatMedia, infra]
+        let enterprise = UINavigationController(rootViewController: ShowcaseEnterpriseLabViewController())
+        enterprise.tabBarItem = UITabBarItem(title: "企业底座", image: UIImage(systemName: "building.2"), selectedImage: UIImage(systemName: "building.2.fill"))
+
+        viewControllers = [home, paged, chatMedia, infra, enterprise]
         tabBar.tintColor = ShellColor.brandPrimary.uiColor
     }
 }

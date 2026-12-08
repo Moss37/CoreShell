@@ -47,7 +47,7 @@ public actor ShellRealtimeClient {
     public private(set) var state: ShellRealtimeState = .disconnected
 
     private let session: URLSession
-    private var webSocketTask: URLSessionWebSocketTask?
+    private nonisolated(unsafe) var webSocketTask: URLSessionWebSocketTask?
     private var receiveLoopTask: Task<Void, Never>?
     private var heartbeatTask: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?

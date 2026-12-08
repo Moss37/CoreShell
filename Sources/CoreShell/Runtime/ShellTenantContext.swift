@@ -114,10 +114,13 @@ public final class ShellTenantManager: @unchecked Sendable {
         let previous = lock.withLock { currentTenant }
         guard previous != tenant else { return }
 
-        eventBus.publish(ShellTenantWillSwitchEvent(fromTenant: previous, toTenant: tenant))
         lock.withLock { currentTenant = tenant }
         storage.set(tenant, forKey: Self.activeTenantStorageKey)
-        eventBus.publish(ShellTenantDidSwitchEvent(fromTenant: previous, toTenant: tenant))
+        let bus = eventBus
+        Task {
+            await bus.publish(ShellTenantWillSwitchEvent(fromTenant: previous, toTenant: tenant))
+            await bus.publish(ShellTenantDidSwitchEvent(fromTenant: previous, toTenant: tenant))
+        }
     }
 
     /// 为指定租户生成隔离的 KV 存储实例

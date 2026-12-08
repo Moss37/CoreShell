@@ -67,7 +67,7 @@ public final class ShellSPKITrustEvaluator: ShellTrustEvaluator, @unchecked Send
             return allowUnpinnedHosts
         }
 
-        let now = clock.now()
+        let now = clock.now
         let activePins = matchedPins.filter { pin in
             guard let exp = pin.expirationDate else { return true }
             return exp > now
@@ -235,7 +235,7 @@ public final class ShellSecurityGuard {
             cover = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
         case let .solidColor(hex):
             let view = UIView()
-            view.backgroundColor = UIColor(shellHex: hex) ?? ShellColor.bgCanvas.uiColor
+            view.backgroundColor = UIColor(shellHex: hex)
             cover = view
         }
         cover.frame = targetWindow.bounds

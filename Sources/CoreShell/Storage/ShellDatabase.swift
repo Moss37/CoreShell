@@ -93,7 +93,7 @@ public actor ShellDatabase {
     private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     public let path: String
-    private var db: OpaquePointer?
+    private nonisolated(unsafe) var db: OpaquePointer?
 
     /// 打开本地文件数据库或内存数据库（传入 `":memory:"`）
     public init(
