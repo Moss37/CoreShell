@@ -164,11 +164,11 @@ final class CoreShellShowcaseTests: XCTestCase {
         // 2) 验证前台通知展示选项包含横幅/列表/角标及按需声音
         let withSound = UNMutableNotificationContent()
         withSound.sound = .default
-        let soundOptions = ShowcaseNotificationCenterDelegate.shared.presentationOptions(for: withSound)
+        let soundOptions = ShellNotificationHub.shared.presentationOptions(for: withSound)
         XCTAssertTrue(soundOptions.contains([.banner, .list, .badge, .sound]))
 
         let silentContent = UNMutableNotificationContent()
-        let silentOptions = ShowcaseNotificationCenterDelegate.shared.presentationOptions(for: silentContent)
+        let silentOptions = ShellNotificationHub.shared.presentationOptions(for: silentContent)
         XCTAssertTrue(silentOptions.contains([.banner, .list, .badge]))
         XCTAssertFalse(silentOptions.contains(.sound))
 

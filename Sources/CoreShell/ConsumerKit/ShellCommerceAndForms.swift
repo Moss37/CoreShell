@@ -253,7 +253,7 @@ public final class ShellCountdownButton: UIButton {
     private let idleTitle: String
     private let clock: any ShellClock
     private var deadline: Date?
-    private var tickTask: Task<Void, Never>?
+    private nonisolated(unsafe) var tickTask: Task<Void, Never>?
 
     public var isCountingDown: Bool { remainingSeconds > 0 }
     public var remainingSeconds: Int {
@@ -273,6 +273,10 @@ public final class ShellCountdownButton: UIButton {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    deinit {
+        tickTask?.cancel()
+    }
 
     public func start(seconds: Int) {
         deadline = clock.now.addingTimeInterval(TimeInterval(max(1, seconds)))
@@ -364,25 +368,26 @@ public final class ShellRatingStarView: UIView {
 @MainActor
 public final class ShellTagFlowView: UIView {
     public var allowsMultipleSelection: Bool = false
+    public var horizontalSpacing: CGFloat = 8 { didSet { setNeedsLayout() } }
+    public var verticalSpacing: CGFloat = 8 { didSet { setNeedsLayout() } }
     public var disabledTags: Set<String> = [] { didSet { renderTags() } }
     public private(set) var tags: [String] = []
     public private(set) var selectedTags: Set<String> = []
     public var onSelectionChange: (@MainActor ([String]) -> Void)?
 
-    private let stack = UIStackView()
+    private var tagButtons: [UIButton] = []
+    private var cachedHeight: CGFloat = 32
 
     public override init(frame: CGRect) {
         super.init(frame: frame)
-        stack.axis = .horizontal
-        stack.spacing = 8
-        stack.alignment = .center
-        stack.distribution = .fillProportionally
-        addSubview(stack)
-        stack.shell.pinEdges(to: self)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    public override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: cachedHeight)
+    }
 
     public func setTags(_ items: [String], selected: [String] = []) {
         tags = items
@@ -390,27 +395,64 @@ public final class ShellTagFlowView: UIView {
         renderTags()
     }
 
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        let maxWidth = bounds.width > 0 ? bounds.width : 320
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+
+        for btn in tagButtons {
+            let size = btn.sizeThatFits(CGSize(width: maxWidth, height: .greatestFiniteMagnitude))
+            let itemW = min(maxWidth, max(40, size.width))
+            let itemH = max(28, size.height)
+            if x > 0 && x + itemW > maxWidth {
+                x = 0
+                y += rowHeight + verticalSpacing
+                rowHeight = 0
+            }
+            btn.frame = CGRect(x: x, y: y, width: itemW, height: itemH)
+            x += itemW + horizontalSpacing
+            rowHeight = max(rowHeight, itemH)
+        }
+
+        let totalHeight = tagButtons.isEmpty ? 0 : (y + rowHeight)
+        if abs(cachedHeight - totalHeight) > 0.5 {
+            cachedHeight = totalHeight
+            invalidateIntrinsicContentSize()
+        }
+    }
+
     private func renderTags() {
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        tagButtons.forEach { $0.removeFromSuperview() }
+        tagButtons.removeAll()
         for tag in tags {
-            let btn = UIButton(type: .system)
-            btn.setTitle(tag, for: .normal)
-            btn.titleLabel?.font = ShellFont.caption.uiFont
-            btn.layer.cornerRadius = 14
-            btn.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
+            var config = UIButton.Configuration.filled()
+            config.title = tag
+            config.cornerStyle = .capsule
+            config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
+            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+                var out = incoming
+                out.font = ShellFont.caption.uiFont
+                return out
+            }
             let isDisabled = disabledTags.contains(tag)
             let isSelected = selectedTags.contains(tag)
+            config.baseBackgroundColor = isSelected ? ShellColor.brandPrimary.uiColor : ShellColor.bgSurface.uiColor
+            config.baseForegroundColor = isDisabled
+                ? ShellColor.divider.uiColor
+                : (isSelected ? ShellColor.textOnBrand.uiColor : ShellColor.textPrimary.uiColor)
+
+            let btn = UIButton(configuration: config)
             btn.isEnabled = !isDisabled
-            btn.backgroundColor = isSelected ? ShellColor.brandPrimary.uiColor : ShellColor.bgSurface.uiColor
-            btn.setTitleColor(
-                isDisabled ? ShellColor.divider.uiColor : (isSelected ? ShellColor.textOnBrand.uiColor : ShellColor.textPrimary.uiColor),
-                for: .normal
-            )
             btn.addAction(UIAction { [weak self] _ in
                 self?.toggle(tag: tag)
             }, for: .touchUpInside)
-            stack.addArrangedSubview(btn)
+            addSubview(btn)
+            tagButtons.append(btn)
         }
+        setNeedsLayout()
+        layoutIfNeeded()
     }
 
     private func toggle(tag: String) {

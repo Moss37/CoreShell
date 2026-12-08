@@ -24,6 +24,8 @@
 	<string>用于演示聊天语音录制与短视频录音能力</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>用于演示系统相册选择图片与视频能力</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>用于演示 LBS 定位与城市距离计算能力</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -31,6 +31,7 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "用于演示拍照与短视频录制能力"
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "用于演示聊天语音录制与短视频录音能力"
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "用于演示系统相册选择图片与视频能力"
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "用于演示 LBS 定位与城市距离计算能力"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
     info:
       path: Sources/Info.plist
@@ -41,6 +42,7 @@ targets:
         NSCameraUsageDescription: "用于演示拍照与短视频录制能力"
         NSMicrophoneUsageDescription: "用于演示聊天语音录制与短视频录音能力"
         NSPhotoLibraryUsageDescription: "用于演示系统相册选择图片与视频能力"
+        NSLocationWhenInUseUsageDescription: "用于演示 LBS 定位与城市距离计算能力"
 
   CoreShellShowcaseTests:
     type: bundle.unit-test

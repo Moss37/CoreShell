@@ -105,7 +105,7 @@ public final class ShellMarqueeView: UIView {
 
 @MainActor
 public final class ShellFloatingNoticeBar: UIView {
-    private var dismissTask: Task<Void, Never>?
+    private nonisolated(unsafe) var dismissTask: Task<Void, Never>?
     private var onTapAction: (@MainActor () -> Void)?
 
     public static func show(
@@ -177,6 +177,10 @@ public final class ShellFloatingNoticeBar: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    deinit {
+        dismissTask?.cancel()
+    }
 
     @objc private func handleTap() {
         dismissTask?.cancel()

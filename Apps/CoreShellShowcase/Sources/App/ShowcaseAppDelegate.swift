@@ -7,7 +7,7 @@ final class ShowcaseAppDelegate: ShellAppDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        ShowcaseNotificationCenterDelegate.shared.installIfNeeded()
+        ShellNotificationHub.shared.installIfNeeded()
         #if DEBUG
         ShellDebugHub.shared.configure(
             nodeSelector: nil,

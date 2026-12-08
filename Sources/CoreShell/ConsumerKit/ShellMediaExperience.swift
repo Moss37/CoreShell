@@ -318,14 +318,16 @@ public final class ShellImageCropperViewController: UIViewController {
     }
 }
 
-// MARK: - 4. ShellCameraScannerViewController（原生二维码/条码扫码器）
+// MARK: - 4. ShellCameraScannerViewController（原生二维码/条码扫码器：真机采集 + 模拟器降级）
 
 @MainActor
-public final class ShellCameraScannerViewController: UIViewController {
+public final class ShellCameraScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
     private let onScanResult: @MainActor (String) -> Void
-    private var captureSession: AVCaptureSession?
+    private nonisolated(unsafe) var captureSession: AVCaptureSession?
     private var previewLayer: AVCaptureVideoPreviewLayer?
+    private let simulatorFallbackButton = ShellButton("模拟扫码结果（无摄像头降级）", variant: .secondary)
     private var isTorchOn = false
+    private var hasDeliveredResult = false
 
     public init(onScanResult: @escaping @MainActor (String) -> Void) {
         self.onScanResult = onScanResult
@@ -335,6 +337,10 @@ public final class ShellCameraScannerViewController: UIViewController {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    deinit {
+        captureSession?.stopRunning()
+    }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
@@ -358,18 +364,90 @@ public final class ShellCameraScannerViewController: UIViewController {
             hint.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -ShellMetrics.xl)
         ])
 
-        let simulateBtn = ShellButton("模拟扫码结果（模拟器调试）", variant: .secondary)
-        simulateBtn.onTap { [weak self] in
+        simulatorFallbackButton.isHidden = true
+        simulatorFallbackButton.onTap { [weak self] in
             self?.deliverResult("https://coreshell.dev/scan/demo-888")
         }
-        view.addSubview(simulateBtn)
+        view.addSubview(simulatorFallbackButton)
         NSLayoutConstraint.activate([
-            simulateBtn.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            simulateBtn.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            simulatorFallbackButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            simulatorFallbackButton.centerYAnchor.constraint(equalTo: view.centerYAnchor)
         ])
+
+        Task { @MainActor [weak self] in
+            await self?.configureCameraSessionIfAvailable()
+        }
+    }
+
+    public override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        previewLayer?.frame = view.bounds
+    }
+
+    public override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        captureSession?.stopRunning()
+    }
+
+    private func configureCameraSessionIfAvailable() async {
+        let status = await ShellPermission.ensure(
+            .camera,
+            rationaleTitle: "开启相机扫码",
+            rationaleMessage: "用于扫描二维码与条形码。",
+            from: self
+        )
+        guard status.isGranted,
+              let device = AVCaptureDevice.default(for: .video),
+              let input = try? AVCaptureDeviceInput(device: device) else {
+            simulatorFallbackButton.isHidden = false
+            return
+        }
+
+        let session = AVCaptureSession()
+        let output = AVCaptureMetadataOutput()
+        guard session.canAddInput(input), session.canAddOutput(output) else {
+            simulatorFallbackButton.isHidden = false
+            return
+        }
+
+        session.addInput(input)
+        session.addOutput(output)
+        output.setMetadataObjectsDelegate(self, queue: DispatchQueue.main)
+        let supported = output.availableMetadataObjectTypes
+        let desired: [AVMetadataObject.ObjectType] = [.qr, .ean13, .ean8, .code128, .code39, .pdf417]
+        output.metadataObjectTypes = desired.filter { supported.contains($0) }
+
+        let layer = AVCaptureVideoPreviewLayer(session: session)
+        layer.videoGravity = .resizeAspectFill
+        layer.frame = view.bounds
+        view.layer.insertSublayer(layer, at: 0)
+
+        self.captureSession = session
+        self.previewLayer = layer
+        self.simulatorFallbackButton.isHidden = true
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            session.startRunning()
+        }
+    }
+
+    public nonisolated func metadataOutput(
+        _ output: AVCaptureMetadataOutput,
+        didOutput metadataObjects: [AVMetadataObject],
+        from connection: AVCaptureConnection
+    ) {
+        guard let codeObj = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
+              let value = codeObj.stringValue,
+              !value.isEmpty else { return }
+        Task { @MainActor [weak self] in
+            self?.deliverResult(value)
+        }
     }
 
     public func deliverResult(_ payload: String) {
+        guard !hasDeliveredResult else { return }
+        hasDeliveredResult = true
+        captureSession?.stopRunning()
         ShellHaptics.trigger(.success)
         dismiss(animated: true) { [onScanResult] in
             onScanResult(payload)
@@ -390,5 +468,6 @@ public final class ShellCameraScannerViewController: UIViewController {
         try? device.lockForConfiguration()
         device.torchMode = isTorchOn ? .on : .off
         device.unlockForConfiguration()
+        navigationItem.rightBarButtonItem?.image = UIImage(systemName: isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
     }
 }

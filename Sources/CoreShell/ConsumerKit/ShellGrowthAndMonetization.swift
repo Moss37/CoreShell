@@ -262,7 +262,7 @@ public final class ShellSplashAdViewController: UIViewController {
     private let onFinish: @MainActor (_ tappedURL: URL?) -> Void
     private let skipButton = UIButton(type: .system)
     private var remainingSeconds: Int
-    private var timerTask: Task<Void, Never>?
+    private nonisolated(unsafe) var timerTask: Task<Void, Never>?
 
     public init(item: ShellSplashAdItem, onFinish: @escaping @MainActor (_ tappedURL: URL?) -> Void) {
         self.item = item
@@ -274,6 +274,10 @@ public final class ShellSplashAdViewController: UIViewController {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    deinit {
+        timerTask?.cancel()
+    }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
@@ -307,11 +311,12 @@ public final class ShellSplashAdViewController: UIViewController {
             contentStack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -ShellMetrics.xl)
         ])
 
-        skipButton.backgroundColor = UIColor.black.withAlphaComponent(0.45)
-        skipButton.setTitleColor(.white, for: .normal)
-        skipButton.titleLabel?.font = .monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
-        skipButton.layer.cornerRadius = 16
-        skipButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
+        var skipConfig = UIButton.Configuration.filled()
+        skipConfig.baseBackgroundColor = UIColor.black.withAlphaComponent(0.45)
+        skipConfig.baseForegroundColor = .white
+        skipConfig.cornerStyle = .capsule
+        skipConfig.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
+        skipButton.configuration = skipConfig
         skipButton.translatesAutoresizingMaskIntoConstraints = false
         skipButton.addTarget(self, action: #selector(didTapSkip), for: .touchUpInside)
         view.addSubview(skipButton)
@@ -423,7 +428,11 @@ public final class ShellAppReviewPrompter {
         if let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive }) {
-            SKStoreReviewController.requestReview(in: scene)
+            if #available(iOS 18.0, *) {
+                AppStore.requestReview(in: scene)
+            } else {
+                SKStoreReviewController.requestReview(in: scene)
+            }
         }
     }
 }
